@@ -1,0 +1,21 @@
+services:
+  # PostgreSQL with the pgvector extension pre-installed.
+  # pgvector lets the same database store AI "embeddings" for the chat (Feature 4),
+  # so we don't need a separate vector database.
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: krishimitra-db
+    restart: unless-stopped
+    env_file: .env             # reads POSTGRES_USER / PASSWORD / DB from .env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"   # host:container, so tools on your Mac can connect
+    volumes:
+      - pgdata:/var/lib/postgresql/data # keeps data when the container restarts
+    healthcheck:               # Docker asks Postgres "ready?" every 5s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

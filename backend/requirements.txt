@@ -1,0 +1,4 @@
+# Web framework: defines our API routes and validates request data
+fastapi==0.115.6
+# ASGI server: actually runs the FastAPI app and listens on a port
+uvicorn[standard]==0.34.0

@@ -1,0 +1,26 @@
+# --- Secrets: never commit these ---
+.env
+.env.*
+!.env.example
+
+# --- Python (backend) ---
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# --- Node / Next.js (frontend) ---
+node_modules/
+.next/
+out/
+
+# --- Machine learning artifacts (large files) ---
+*.pkl
+*.pt
+*.joblib
+data/raw/
+
+# --- OS / editor clutter ---
+.DS_Store
+.vscode/
+.idea/
