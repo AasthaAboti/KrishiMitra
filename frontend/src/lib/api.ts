@@ -1,0 +1,33 @@
+// Small helpers for calling the backend through our /api proxy.
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+// FastAPI errors look like {"detail": "..."} or, for validation, {"detail": [{msg: "..."}]}
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const body = await res.json();
+    if (typeof body.detail === "string") return body.detail;
+    if (Array.isArray(body.detail) && body.detail[0]?.msg) {
+      return body.detail[0].msg.replace(/^Value error, /, "");
+    }
+  } catch {}
+  return "Something went wrong. Please try again.";
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, { ...init, credentials: "include" });
+  if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+export type User = {
+  id: number;
+  email: string;
+  full_name: string;
+  role: "farmer" | "agronomist" | "admin";
+  created_at: string;
+};

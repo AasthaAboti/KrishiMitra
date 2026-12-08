@@ -2,3 +2,27 @@
 fastapi==0.115.6
 # ASGI server: actually runs the FastAPI app and listens on a port
 uvicorn[standard]==0.34.0
+# Reads settings (DB address, secrets) from .env into typed Python values
+pydantic-settings==2.7.1
+# Checks that an email address is well-formed
+email-validator==2.2.0
+# Lets FastAPI read form posts (used by the login form)
+python-multipart==0.0.20
+
+# --- Database ---
+# ORM: Python classes <-> database tables
+sqlalchemy==2.0.36
+# PostgreSQL driver
+psycopg[binary]==3.2.3
+# Database migrations: versioned changes to tables
+alembic==1.14.0
+
+# --- Auth ---
+# Hashes passwords (slow on purpose, so stolen hashes are hard to crack)
+bcrypt==4.2.1
+# Creates and checks JSON Web Tokens
+pyjwt==2.10.1
+
+# --- Testing ---
+pytest==8.3.4
+httpx==0.28.1

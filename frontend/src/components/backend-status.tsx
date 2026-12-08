@@ -4,30 +4,31 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 type Status = "checking" | "online" | "offline";
+
+// Ask the backend's /health route whether it is alive.
+async function fetchStatus(): Promise<Status> {
+  try {
+    const res = await fetch("/api/health"); // forwarded to the backend by next.config.ts
+    const data = await res.json();
+    return res.ok && data.status === "ok" ? "online" : "offline";
+  } catch {
+    return "offline"; // backend not running
+  }
+}
 
 export function BackendStatus() {
   const [status, setStatus] = useState<Status>("checking");
 
-  // Ask the backend's /health route whether it is alive.
-  async function check() {
-    setStatus("checking");
-    try {
-      const res = await fetch(`${API_URL}/health`);
-      const data = await res.json();
-      setStatus(res.ok && data.status === "ok" ? "online" : "offline");
-    } catch {
-      // fetch throws if the backend is not running or CORS blocks us
-      setStatus("offline");
-    }
-  }
-
   // Run the check once when the page first loads.
   useEffect(() => {
-    check();
+    fetchStatus().then(setStatus);
   }, []);
+
+  function check() {
+    setStatus("checking");
+    fetchStatus().then(setStatus);
+  }
 
   return (
     <div className="flex items-center gap-3">
