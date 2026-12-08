@@ -18,9 +18,12 @@ out/
 *.pkl
 *.pt
 *.joblib
-data/raw/
+**/data/raw/
 
 # --- OS / editor clutter ---
 .DS_Store
 .vscode/
 .idea/
+
+# --- Trained ML models (rebuild with: cd backend && .venv/bin/python -m app.ml.train_crop) ---
+backend/ml_artifacts/*.joblib
