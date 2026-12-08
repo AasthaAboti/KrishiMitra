@@ -89,9 +89,14 @@ async function Dashboard() {
 
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Your fields</h2>
-        <Button nativeButton={false} render={<Link href="/fields/new" />}>
-          Add field
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" nativeButton={false} render={<Link href="/chat" />}>
+            💬 Ask advisor
+          </Button>
+          <Button nativeButton={false} render={<Link href="/fields/new" />}>
+            Add field
+          </Button>
+        </div>
       </div>
 
       {fields.length === 0 ? (

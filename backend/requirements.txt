@@ -38,3 +38,11 @@ xgboost==2.1.4
 shap==0.46.0
 # Saves/loads the trained model to a file
 joblib==1.4.2
+
+# --- AI chat (Feature 4) ---
+# Official Claude SDK: calls the LLM that writes the answers
+anthropic==2.18.0
+# Turns text into vectors (embeddings) so we can search by meaning
+sentence-transformers==6.3.0
+# Lets SQLAlchemy store/query pgvector columns
+pgvector==0.5.1
