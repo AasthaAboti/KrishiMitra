@@ -37,12 +37,29 @@ export type FieldValues = {
 export type FieldRecord = FieldValues & {
   id: number;
   name: string;
+  crop: string | null;
   boundary: { type: "Polygon"; coordinates: number[][][] };
   area_hectares: number;
   center_lat: number;
   center_lng: number;
   created_at: string;
   updated_at: string;
+};
+
+export type Reason = {
+  feature: keyof FieldValues;
+  label: string;
+  unit: string;
+  value: number;
+  impact: number; // + pushed this crop up, - pushed it down
+  typical_low: number;
+  typical_high: number;
+};
+
+export type Recommendation = {
+  field_id: number;
+  crops: { crop: string; confidence: number; reasons: Reason[] }[];
+  model: { model_name: string; trained_at: string; metrics: Record<string, number> };
 };
 
 export type User = {

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FieldRecord } from "@/lib/api";
+import { cropIcon, cropName } from "@/lib/crops";
 import { backendGet, getCurrentUser } from "@/lib/session";
 
 function Stat({ label, value }: { label: string; value: string | number }) {
@@ -29,6 +30,15 @@ function FieldCard({ field }: { field: FieldRecord }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <p className="text-sm">
+          {field.crop ? (
+            <>
+              Growing: <span className="font-medium">{cropIcon(field.crop)} {cropName(field.crop)}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">No crop chosen yet</span>
+          )}
+        </p>
         <div className="grid grid-cols-4 gap-3 text-sm">
           <Stat label="N" value={field.nitrogen} />
           <Stat label="P" value={field.phosphorus} />
@@ -38,7 +48,10 @@ function FieldCard({ field }: { field: FieldRecord }) {
           <Stat label="Humidity" value={`${field.humidity}%`} />
           <Stat label="Rain" value={`${field.rainfall} mm`} />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" nativeButton={false} render={<Link href={`/fields/${field.id}/recommend`} />}>
+            Crop advice
+          </Button>
           <Button
             variant="outline"
             size="sm"

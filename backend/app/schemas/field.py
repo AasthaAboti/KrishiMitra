@@ -60,6 +60,7 @@ class FieldOut(FieldIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    crop: str | None
     area_hectares: float
     center_lat: float
     center_lng: float

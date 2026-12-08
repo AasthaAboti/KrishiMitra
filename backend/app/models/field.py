@@ -36,6 +36,9 @@ class Field(Base):
     humidity: Mapped[float] = mapped_column(Float)  # %
     rainfall: Mapped[float] = mapped_column(Float)  # mm
 
+    # --- Crop the farmer picked (from the recommendations), empty until chosen ---
+    crop: Mapped[str | None] = mapped_column(String(40), default=None)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

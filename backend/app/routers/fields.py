@@ -31,7 +31,7 @@ def _apply(field: Field, data: FieldIn) -> None:
     field.center_lat, field.center_lng = ring_center(ring)
 
 
-def _get_own_field(field_id: int, user: User, db: Session) -> Field:
+def get_own_field(field_id: int, user: User, db: Session) -> Field:
     field = db.get(Field, field_id)
     # 404 (not 403) for someone else's field, so nobody can probe which IDs exist.
     if field is None or field.owner_id != user.id:
@@ -58,7 +58,7 @@ def create_field(
 
 @router.get("/{field_id}", response_model=FieldOut)
 def get_field(field_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _get_own_field(field_id, user, db)
+    return get_own_field(field_id, user, db)
 
 
 @router.put("/{field_id}", response_model=FieldOut)
@@ -68,7 +68,7 @@ def update_field(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    field = _get_own_field(field_id, user, db)
+    field = get_own_field(field_id, user, db)
     _apply(field, data)
     db.commit()
     db.refresh(field)
@@ -79,5 +79,5 @@ def update_field(
 def delete_field(
     field_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    db.delete(_get_own_field(field_id, user, db))
+    db.delete(get_own_field(field_id, user, db))
     db.commit()

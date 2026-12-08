@@ -1,0 +1,52 @@
+{
+  "model_name": "random_forest",
+  "classes": [
+    "apple",
+    "banana",
+    "blackgram",
+    "chickpea",
+    "coconut",
+    "coffee",
+    "cotton",
+    "grapes",
+    "jute",
+    "kidneybeans",
+    "lentil",
+    "maize",
+    "mango",
+    "mothbeans",
+    "mungbean",
+    "muskmelon",
+    "orange",
+    "papaya",
+    "pigeonpeas",
+    "pomegranate",
+    "rice",
+    "watermelon"
+  ],
+  "features": [
+    "nitrogen",
+    "phosphorus",
+    "potassium",
+    "temperature",
+    "humidity",
+    "ph",
+    "rainfall"
+  ],
+  "metrics": {
+    "random_forest": {
+      "cv_accuracy_mean": 0.9938,
+      "cv_accuracy_std": 0.0055,
+      "test_accuracy": 0.9932,
+      "test_top3_accuracy": 1.0
+    },
+    "xgboost": {
+      "cv_accuracy_mean": 0.992,
+      "cv_accuracy_std": 0.0033,
+      "test_accuracy": 0.9886,
+      "test_top3_accuracy": 1.0
+    }
+  },
+  "trained_at": "2026-12-08T13:38:59+00:00",
+  "data_sha256": "808e1d84a544647f1ab2fdae04f434b1842692d6be09eee18a5c2d43eb78d77c"
+}

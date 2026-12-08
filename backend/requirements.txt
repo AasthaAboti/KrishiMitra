@@ -26,3 +26,15 @@ pyjwt==2.10.1
 # --- Testing ---
 pytest==8.3.4
 httpx==0.28.1
+
+# --- Machine learning (Feature 3) ---
+# Tables of data: load and clean the CSV
+pandas==2.2.3
+# Classic ML models (Random Forest), train/test split, metrics
+scikit-learn==1.6.1
+# Gradient-boosted trees: often the most accurate model on tabular data
+xgboost==2.1.4
+# Explains each prediction: which inputs pushed a crop up or down
+shap==0.46.0
+# Saves/loads the trained model to a file
+joblib==1.4.2
