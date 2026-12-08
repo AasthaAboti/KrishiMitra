@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { BackendStatus } from "@/components/backend-status";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -26,6 +28,12 @@ export default function Home() {
         <p className="mt-1 text-muted-foreground">
           Your AI farm advisor. Setup is running.
         </p>
+        <div className="mt-4 flex gap-3">
+          <Button nativeButton={false} render={<Link href="/signup" />}>Sign up</Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/login" />}>
+            Log in
+          </Button>
+        </div>
       </div>
 
       <Card>

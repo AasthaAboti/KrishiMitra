@@ -1,7 +1,8 @@
-import os
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+from app.routers import auth
 
 # The FastAPI "app" object: every route (URL) we add later hangs off this.
 app = FastAPI(
@@ -13,14 +14,15 @@ app = FastAPI(
 # CORS: browsers block a page on one address (localhost:3000) from calling
 # another (localhost:8000) unless the backend says that address is allowed.
 # We list exactly which frontends may call us, never "*" (everyone).
-allowed_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=settings.cors_origins.split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)
 
 
 # A health check: the simplest possible route.
