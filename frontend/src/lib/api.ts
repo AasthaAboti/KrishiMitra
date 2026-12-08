@@ -24,6 +24,27 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
+export type FieldValues = {
+  nitrogen: number;
+  phosphorus: number;
+  potassium: number;
+  ph: number;
+  temperature: number;
+  humidity: number;
+  rainfall: number;
+};
+
+export type FieldRecord = FieldValues & {
+  id: number;
+  name: string;
+  boundary: { type: "Polygon"; coordinates: number[][][] };
+  area_hectares: number;
+  center_lat: number;
+  center_lng: number;
+  created_at: string;
+  updated_at: string;
+};
+
 export type User = {
   id: number;
   email: string;
