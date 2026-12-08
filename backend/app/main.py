@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routers import auth
+from app.routers import auth, fields
 
 # The FastAPI "app" object: every route (URL) we add later hangs off this.
 app = FastAPI(
@@ -23,6 +23,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(fields.router)
 
 
 # A health check: the simplest possible route.
