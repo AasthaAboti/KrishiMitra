@@ -69,3 +69,17 @@ export type User = {
   role: "farmer" | "agronomist" | "admin";
   created_at: string;
 };
+
+export type ChatSource = {
+  type: "field" | "guide";
+  title: string;
+  heading: string | null;
+  source: string;
+};
+
+export type ChatMessage = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  sources: ChatSource[] | null;
+};

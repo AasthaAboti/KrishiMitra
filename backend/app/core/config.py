@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24
     cookie_secure: bool = False
 
+    # AI chat. "ollama" = free local model on this computer; "claude" = paid Claude API.
+    llm_provider: str = "ollama"
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:7b"
+    # Only used when llm_provider is "claude". Empty key = use `ant auth login` or ANTHROPIC_API_KEY.
+    anthropic_api_key: str | None = None
+    chat_model: str = "claude-opus-5-5"
+
     @property
     def database_url(self) -> str:
         return (

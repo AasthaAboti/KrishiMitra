@@ -14,6 +14,8 @@ from app.main import app  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def create_tables():
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield
@@ -24,7 +26,7 @@ def create_tables():
 def clean_tables():
     yield
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE users, fields RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE users, fields, chat_messages RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture
