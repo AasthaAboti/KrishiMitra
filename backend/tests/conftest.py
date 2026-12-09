@@ -26,7 +26,7 @@ def create_tables():
 def clean_tables():
     yield
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE users, fields, chat_messages RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE users, fields, chat_messages, market_prices RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture
@@ -39,3 +39,7 @@ def db():
     session = SessionLocal()
     yield session
     session.close()
+
+
+# Shared with test_market.py: the fake LLM from the chat tests.
+from tests.test_chat import fake_claude  # noqa: E402,F401

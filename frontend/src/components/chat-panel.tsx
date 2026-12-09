@@ -41,7 +41,7 @@ function Sources({ sources }: { sources: ChatSource[] }) {
         {sources.map((s, i) => (
           <li key={i}>
             <span className="font-semibold text-green-800">[{i + 1}]</span>{" "}
-            {s.type === "field" ? "🌾 " : "📘 "}
+            {s.type === "field" ? "🌾 " : s.type === "market" ? "💰 " : "📘 "}
             {s.title}
             {s.heading && ` – ${s.heading}`}
             <span className="opacity-70"> · {s.source}</span>

@@ -90,6 +90,9 @@ async function Dashboard() {
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Your fields</h2>
         <div className="flex gap-2">
+          <Button variant="outline" nativeButton={false} render={<Link href="/market" />}>
+            💰 Mandi prices
+          </Button>
           <Button variant="outline" nativeButton={false} render={<Link href="/chat" />}>
             💬 Ask advisor
           </Button>

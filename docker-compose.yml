@@ -17,5 +17,29 @@ services:
       timeout: 3s
       retries: 10
 
+  # n8n: a visual workflow tool. Runs the daily "fetch mandi prices" job (Feature 5).
+  # Open http://localhost:5678 to see or edit the workflow.
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: krishimitra-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:               # only the values n8n needs, not the whole .env
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+      N8N_SECURE_COOKIE: "false"            # local http only; turn on behind https
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false" # lets the workflow read the two values below
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      DATA_GOV_IN_API_KEY: ${DATA_GOV_IN_API_KEY:-}
+      MARKET_INGEST_TOKEN: ${MARKET_INGEST_TOKEN:-}
+      KRISHIMITRA_API_URL: http://host.docker.internal:8000  # the backend on your Mac
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro       # workflow files kept in git
+
 volumes:
   pgdata:
+  n8n_data:

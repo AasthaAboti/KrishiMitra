@@ -24,6 +24,8 @@ How to answer:
   without a citation.
 - For pesticide or chemical doses, give the general approach and tell the farmer to confirm
   the exact product and dose with their local Krishi Vigyan Kendra (KVK) or agriculture officer.
+- Sources marked "Mandi prices" are real recent prices in rupees per quintal (100 kg). Always say
+  the date, and remind the farmer that prices change daily and differ by mandi.
 - Do not invent prices, scheme rules or yields. If you are unsure, say so."""
 
 class MissingCredentials(Exception):

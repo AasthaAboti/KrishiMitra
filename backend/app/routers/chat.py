@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
+from app.market.context import market_sources
 from app.database import SessionLocal, get_db
 from app.models import ChatMessage, Field, User
 from app.rag import chat
@@ -64,10 +65,11 @@ async def ask(body: ChatIn, user: User = Depends(get_current_user), db: Session 
     if not question:
         raise HTTPException(422, "Message is empty")
 
-    # 1. Gather context: the farmer's own fields + the closest guide sections.
+    # 1. Gather context: the farmer's fields, recent mandi prices (if asked) and guide sections.
     fields = db.scalars(select(Field).where(Field.owner_id == user.id).order_by(Field.id)).all()
     hits = await run_in_threadpool(search, db, question)  # embedding is CPU work
-    sources = chat.field_sources(fields) + chat.guide_sources(hits)
+    sources = (chat.field_sources(fields) + market_sources(db, question, fields)
+               + chat.guide_sources(hits))
     public_sources = [{k: s[k] for k in ("type", "title", "heading", "source")} for s in sources]
 
     past = db.scalars(
