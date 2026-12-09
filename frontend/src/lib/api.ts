@@ -71,7 +71,7 @@ export type User = {
 };
 
 export type ChatSource = {
-  type: "field" | "guide";
+  type: "field" | "guide" | "market";
   title: string;
   heading: string | null;
   source: string;
@@ -82,4 +82,16 @@ export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   sources: ChatSource[] | null;
+};
+
+export type MarketPrice = {
+  arrival_date: string;
+  state: string;
+  district: string;
+  market: string;
+  commodity: string;
+  variety: string;
+  min_price: number;
+  max_price: number;
+  modal_price: number;
 };

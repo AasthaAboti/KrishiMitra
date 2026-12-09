@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     chat_model: str = "claude-opus-5-5"
 
+    # Market prices. n8n sends this token when posting prices; the key is for data.gov.in.
+    market_ingest_token: str | None = None
+    data_gov_in_api_key: str | None = None
+
     @property
     def database_url(self) -> str:
         return (

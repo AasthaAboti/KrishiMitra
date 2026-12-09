@@ -1,0 +1,121 @@
+{
+  "id": "km-market-prices",
+  "name": "KrishiMitra - daily mandi prices",
+  "active": false,
+  "nodes": [
+    {
+      "id": "b1f0c7a2-0001-4c1e-9a10-000000000001",
+      "name": "Every evening 7 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b1f0c7a2-0004-4c1e-9a10-000000000004",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b1f0c7a2-0002-4c1e-9a10-000000000002",
+      "name": "Fetch prices from data.gov.in",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "// Daily mandi prices (Agmarknet) from data.gov.in, 1000 rows per page.\nconst key = $env.DATA_GOV_IN_API_KEY;\nif (!key) throw new Error('DATA_GOV_IN_API_KEY is not set');\nconst url = 'https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070';\nconst PAGE = 1000, MAX = 20000;\nconst records = [];\nwhile (records.length < MAX) {\n  const body = await this.helpers.httpRequest({\n    url,\n    qs: { 'api-key': key, format: 'json', limit: PAGE, offset: records.length },\n    json: true,\n    timeout: 60000,\n  });\n  if (body.error) throw new Error('data.gov.in: ' + body.error);\n  const page = body.records || [];\n  records.push(...page);\n  if (page.length < PAGE) break;\n}\n// Send in batches of 5000 (the backend accepts up to 10000 per request).\n// Each item below makes the next node run once.\nconst BATCH = 5000;\nconst batches = [];\nfor (let i = 0; i < records.length; i += BATCH) {\n  batches.push({ json: { records: records.slice(i, i + BATCH) } });\n}\nreturn batches;"
+      }
+    },
+    {
+      "id": "b1f0c7a2-0003-4c1e-9a10-000000000003",
+      "name": "Send to KrishiMitra",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.KRISHIMITRA_API_URL }}/market/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Ingest-Token",
+              "value": "={{ $env.MARKET_INGEST_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.records }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every evening 7 PM": {
+      "main": [
+        [
+          {
+            "node": "Fetch prices from data.gov.in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch prices from data.gov.in": {
+      "main": [
+        [
+          {
+            "node": "Send to KrishiMitra",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Fetch prices from data.gov.in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {}
+}
