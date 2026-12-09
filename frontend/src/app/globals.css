@@ -131,3 +131,21 @@
     @apply font-sans;
   }
 }
+/* Chart colours (data-viz palette; validated for colour-blind separation).
+   Income/expense are series 1 and 2; profit/loss use the blue <-> red diverging pair. */
+:root {
+  --viz-income: #257de0;
+  --viz-expense: #f47230;
+  --viz-profit: #257de0;
+  --viz-loss: #ec4647;
+  --viz-grid: #e5e5e5;
+  --viz-text: #666666;
+}
+.dark {
+  --viz-income: #338ced;
+  --viz-expense: #e76624;
+  --viz-profit: #338ced;
+  --viz-loss: #eb6263;
+  --viz-grid: #333333;
+  --viz-text: #9c9c9c;
+}

@@ -26,7 +26,7 @@ def create_tables():
 def clean_tables():
     yield
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE users, fields, chat_messages, market_prices RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE users, fields, chat_messages, market_prices, seasons, finance_entries RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture
