@@ -14,12 +14,12 @@ import {
 } from "recharts";
 import { rupees, rupeesShort } from "@/lib/finance";
 
-const axis = { stroke: "var(--viz-grid)", tick: { fill: "var(--viz-text)", fontSize: 12 } };
+export const axis = { stroke: "var(--viz-grid)", tick: { fill: "var(--viz-text)", fontSize: 12 } };
 
 type TipRow = { name?: string | number; value?: number | string; color?: string };
 
 // One tooltip look for every chart: label on top, then a coloured key + value per series.
-function Tip({ active, payload, label }: { active?: boolean; payload?: TipRow[]; label?: string }) {
+export function Tip({ active, payload, label }: { active?: boolean; payload?: TipRow[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-md border bg-popover px-3 py-2 text-xs shadow-md">
@@ -35,7 +35,7 @@ function Tip({ active, payload, label }: { active?: boolean; payload?: TipRow[];
 }
 
 // Bar with a 4px rounded end on the data side only (top for gains, bottom for losses).
-function RoundedBar(props: { x?: number; y?: number; width?: number; height?: number; fill?: string; value?: number | number[] }) {
+export function RoundedBar(props: { x?: number; y?: number; width?: number; height?: number; fill?: string; value?: number | number[] }) {
   const { x = 0, width = 0, fill } = props;
   const top = Math.min(props.y ?? 0, (props.y ?? 0) + (props.height ?? 0));
   const h = Math.abs(props.height ?? 0);
