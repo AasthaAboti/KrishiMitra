@@ -95,3 +95,21 @@ export type MarketPrice = {
   max_price: number;
   modal_price: number;
 };
+
+export type DashboardData = {
+  fields: (FieldRecord & {
+    latest_season: { id: number; label: string; profit: number; in_progress: boolean } | null;
+    price: {
+      commodity: string;
+      date: string;
+      median_modal: number;
+      mandis: number;
+      previous_date: string | null;
+      change_pct: number | null;
+    } | null;
+  })[];
+  field_count: number;
+  total_area_ha: number;
+  money: { expense: number; income: number; profit: number; profit_per_ha: number | null };
+  seasons: { id: number; label: string; profit: number; in_progress: boolean }[];
+};
