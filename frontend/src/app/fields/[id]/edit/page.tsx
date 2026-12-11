@@ -16,7 +16,7 @@ async function EditField({ params }: { params: Promise<{ id: string }> }) {
 export default function EditFieldPage(props: PageProps<"/fields/[id]/edit">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <h1 className="text-3xl font-bold text-green-700">Edit field</h1>
+      <h1 className="text-3xl font-bold text-primary">Edit field</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <EditField params={props.params} />
       </Suspense>

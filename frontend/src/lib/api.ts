@@ -38,10 +38,10 @@ export type FieldRecord = FieldValues & {
   id: number;
   name: string;
   crop: string | null;
-  boundary: { type: "Polygon"; coordinates: number[][][] };
+  length_m: number;
+  breadth_m: number;
+  soil_type: string | null;
   area_hectares: number;
-  center_lat: number;
-  center_lng: number;
   created_at: string;
   updated_at: string;
 };

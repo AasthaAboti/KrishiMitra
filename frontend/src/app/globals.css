@@ -122,7 +122,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -154,4 +154,42 @@
   --viz-n: #338ced;
   --viz-p: #e76624;
   --viz-k: #00a888;
+}
+
+/* ---- "Farm" dark theme (dashboard): near-black green surfaces, mint accent. ----
+   Used together with .dark so the components' dark styles apply too. Comes last so it wins. */
+.theme-farm {
+  --background: #0a0f0c;
+  --foreground: #e6eee8;
+  --card: #131a16;
+  --card-foreground: #e6eee8;
+  --popover: #18211c;
+  --popover-foreground: #e6eee8;
+  --primary: #7ee2a0;
+  --primary-foreground: #06140b;
+  --secondary: #1b241f;
+  --secondary-foreground: #e6eee8;
+  --muted: #1b241f;
+  --muted-foreground: #8a978f;
+  --accent: #1f2a24;
+  --accent-foreground: #e6eee8;
+  --destructive: #f07167;
+  --border: rgb(255 255 255 / 7%);
+  --input: rgb(255 255 255 / 10%);
+  --ring: #7ee2a0;
+  /* Charts on the dark card (#131a16), validated: N/P/K deep green · deep violet · burnt orange; profit line mint. */
+  --viz-grid: #222c26;
+  --viz-text: #8a978f;
+  --viz-n: #1d8f66;
+  --viz-p: #7d4bb8;
+  --viz-k: #b85c1c;
+  --viz-profit: #36b872;
+  --viz-loss: #e0703f;
+  --viz-income: #36b872;
+  --viz-expense: #c98a26;
+  color-scheme: dark;
+  background-color: var(--background);
+  background-attachment: fixed;
+  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgb(54 184 114 / 22%), transparent 70%);
+  color: var(--foreground);
 }

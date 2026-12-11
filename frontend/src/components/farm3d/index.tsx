@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 export const FarmScene = dynamic(() => import("./farm-scene"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[360px] w-full items-center justify-center rounded-lg border bg-sky-50 text-sm text-muted-foreground">
+    <div className="flex h-[420px] w-full items-center justify-center rounded-xl bg-secondary text-sm text-muted-foreground">
       Loading 3D farm…
     </div>
   ),

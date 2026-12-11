@@ -2,13 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FieldDrawMap } from "@/components/map";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError, type FieldRecord, type FieldValues } from "@/lib/api";
-import { approxHectares, type LatLng, toGeoJSON, toLatLngs } from "@/lib/geo";
+import { CROP_LIST, SOIL_TYPES } from "@/lib/crops";
 
 // One entry per number input: name, label, unit, allowed range, and a typical example.
 const SOIL: NumberSpec[] = [
@@ -58,30 +57,58 @@ function NumberInputs({ specs, initial }: { specs: NumberSpec[]; initial?: Field
   );
 }
 
+const FEET = 0.3048; // metres in one foot
+const selectClass =
+  "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
+// Big tappable choice (used for "empty / already sown").
+function Choice({ checked, onChange, title, note }: { checked: boolean; onChange: () => void; title: string; note: string }) {
+  return (
+    <label className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border p-3 transition-colors ${checked ? "border-primary bg-primary/10" : "hover:bg-muted/50"}`}>
+      <span className="flex items-center gap-2 font-medium">
+        <input type="radio" name="planted" checked={checked} onChange={onChange} className="accent-[var(--primary)]" />
+        {title}
+      </span>
+      <span className="pl-6 text-xs text-muted-foreground">{note}</span>
+    </label>
+  );
+}
+
 export function FieldForm({ initial }: { initial?: FieldRecord }) {
   const router = useRouter();
-  const [points, setPoints] = useState<LatLng[]>(initial ? toLatLngs(initial.boundary) : []);
-  const [flyTo, setFlyTo] = useState<LatLng | null>(null);
+  const [unit, setUnit] = useState<"m" | "ft">("m");
+  // Sizes are typed in the chosen unit; the server always gets metres.
+  const [length, setLength] = useState(initial ? String(initial.length_m) : "");
+  const [breadth, setBreadth] = useState(initial ? String(initial.breadth_m) : "");
+  const [planted, setPlanted] = useState(Boolean(initial?.crop));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  function locate() {
-    if (!navigator.geolocation) return setError("Your browser can't share location.");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setFlyTo([pos.coords.latitude, pos.coords.longitude]),
-      () => setError("Couldn't get your location. Zoom to your field on the map instead."),
-      { enableHighAccuracy: true, timeout: 10_000 },
-    );
+  const toMetres = (v: string) => Number(v) * (unit === "ft" ? FEET : 1);
+  const areaHa = Number(length) > 0 && Number(breadth) > 0 ? (toMetres(length) * toMetres(breadth)) / 10_000 : null;
+
+  function switchUnit(next: "m" | "ft") {
+    if (next === unit) return;
+    // Keep the same real size when switching units.
+    const convert = (v: string) => (v ? String(Math.round((Number(v) * (next === "ft" ? 1 / FEET : FEET)) * 10) / 10) : v);
+    setLength(convert(length));
+    setBreadth(convert(breadth));
+    setUnit(next);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (points.length < 3) return setError("Tap at least 3 corners of your field on the map.");
     setError("");
     setSaving(true);
 
     const form = new FormData(e.currentTarget);
-    const body: Record<string, unknown> = { name: form.get("name"), boundary: toGeoJSON(points) };
+    const body: Record<string, unknown> = {
+      name: form.get("name"),
+      length_m: Math.round(toMetres(length) * 10) / 10,
+      breadth_m: Math.round(toMetres(breadth) * 10) / 10,
+      soil_type: form.get("soil_type"),
+      crop: planted ? form.get("crop") : null,
+    };
     for (const s of [...SOIL, ...CLIMATE]) body[s.name] = Number(form.get(s.name));
 
     try {
@@ -102,51 +129,71 @@ export function FieldForm({ initial }: { initial?: FieldRecord }) {
     <form onSubmit={onSubmit} className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>1. Draw your field</CardTitle>
-          <CardDescription>
-            Zoom in to your land, then tap each corner of the field in order.
-          </CardDescription>
+          <CardTitle>1. About your field</CardTitle>
+          <CardDescription>Pace it out or take the size from your land papers. It doesn&apos;t need to be exact.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="flex flex-col gap-5">
           <div className="grid gap-2 sm:max-w-xs">
             <Label htmlFor="name">Field name</Label>
-            <Input
-              id="name"
-              name="name"
-              required
-              maxLength={80}
-              placeholder="e.g. North plot"
-              defaultValue={initial?.name}
-            />
+            <Input id="name" name="name" required maxLength={80} placeholder="e.g. Rice field" defaultValue={initial?.name} />
           </div>
-          <FieldDrawMap points={points} onAddPoint={(p) => setPoints((ps) => [...ps, p])} flyTo={flyTo} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={locate}>
-              Use my location
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!points.length}
-              onClick={() => setPoints((ps) => ps.slice(0, -1))}
-            >
-              Undo corner
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!points.length}
-              onClick={() => setPoints([])}
-            >
-              Clear
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {points.length} corner{points.length === 1 ? "" : "s"}
-              {points.length >= 3 && ` · about ${approxHectares(points).toFixed(2)} ha`}
-            </span>
+
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-2 sm:max-w-md">
+              <span className="text-sm font-medium">Size</span>
+              {/* metres / feet switch */}
+              <div className="flex rounded-full border p-0.5 text-xs" role="group" aria-label="Unit">
+                {(["m", "ft"] as const).map((u) => (
+                  <button key={u} type="button" onClick={() => switchUnit(u)} aria-pressed={unit === u}
+                    className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground">
+                    {u === "m" ? "Metres" : "Feet"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:max-w-md">
+              <div className="grid gap-2">
+                <Label htmlFor="length">Length <span className="text-muted-foreground">({unit})</span></Label>
+                <Input id="length" type="number" inputMode="decimal" required min={0.1} step={0.1}
+                  placeholder={unit === "m" ? "e.g. 120" : "e.g. 400"} value={length} onChange={(e) => setLength(e.target.value)} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="breadth">Breadth <span className="text-muted-foreground">({unit})</span></Label>
+                <Input id="breadth" type="number" inputMode="decimal" required min={0.1} step={0.1}
+                  placeholder={unit === "m" ? "e.g. 80" : "e.g. 260"} value={breadth} onChange={(e) => setBreadth(e.target.value)} />
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {areaHa ? <>Area: <span className="font-medium text-foreground">{areaHa.toFixed(2)} ha</span> · {(areaHa * 2.471).toFixed(2)} acres</> : "Area is worked out from length × breadth."}
+            </p>
           </div>
+
+          <div className="grid gap-2 sm:max-w-xs">
+            <Label htmlFor="soil_type">Soil type</Label>
+            <select id="soil_type" name="soil_type" required defaultValue={initial?.soil_type ?? ""} className={selectClass}>
+              <option value="" disabled>Choose…</option>
+              {Object.entries(SOIL_TYPES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </div>
+
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-medium">Is anything planted in this field?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Choice checked={!planted} onChange={() => setPlanted(false)} title="No, it's empty"
+                note="Get crop advice next, then choose what to grow." />
+              <Choice checked={planted} onChange={() => setPlanted(true)} title="Yes, seeds are sown"
+                note="Tell us which crop is growing." />
+            </div>
+            {planted && (
+              <div className="mt-2 grid gap-2 sm:max-w-xs">
+                <Label htmlFor="crop">Which crop?</Label>
+                <select id="crop" name="crop" required defaultValue={initial?.crop ?? ""} className={selectClass}>
+                  <option value="" disabled>Choose…</option>
+                  {CROP_LIST.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                </select>
+              </div>
+            )}
+          </fieldset>
         </CardContent>
       </Card>
 

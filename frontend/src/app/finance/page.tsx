@@ -10,7 +10,7 @@ import { type FinanceSummary, rupees, type Season } from "@/lib/finance";
 import { backendGet, getCurrentUser } from "@/lib/session";
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "profit" }) {
-  const color = tone ? (value >= 0 ? "text-green-700" : "text-destructive") : "";
+  const color = tone ? (value >= 0 ? "text-primary" : "text-destructive") : "";
   return (
     <Card>
       <CardContent className="py-4">
@@ -28,7 +28,7 @@ function ChangeBadge({ row }: { row?: FinanceSummary["seasons"][number] }) {
   if (!change) return <span className="text-muted-foreground">first season</span>;
   const up = change.profit_change >= 0;
   return (
-    <span className={up ? "text-green-700" : "text-destructive"}>
+    <span className={up ? "text-primary" : "text-destructive"}>
       {up ? "▲" : "▼"} {rupees(Math.abs(change.profit_change))}
       {change.profit_change_pct !== null && ` (${up ? "+" : "−"}${Math.abs(change.profit_change_pct)}%)`}
     </span>
@@ -103,14 +103,14 @@ async function Finance() {
                   {seasons.map((s) => (
                     <tr key={s.id} className="border-t">
                       <td className="p-2">
-                        <Link href={`/finance/${s.id}`} className="font-medium text-green-700 hover:underline">
+                        <Link href={`/finance/${s.id}`} className="font-medium text-primary hover:underline">
                           {s.label}
                         </Link>
                         {s.field_name && <span className="block text-xs text-muted-foreground">{s.field_name}</span>}
                       </td>
                       <td className="p-2 text-right">{rupees(s.totals.income)}</td>
                       <td className="p-2 text-right">{rupees(s.totals.expense)}</td>
-                      <td className={`p-2 text-right font-semibold ${s.totals.profit >= 0 ? "text-green-700" : "text-destructive"}`}>
+                      <td className={`p-2 text-right font-semibold ${s.totals.profit >= 0 ? "text-primary" : "text-destructive"}`}>
                         {rupees(s.totals.profit)}
                       </td>
                       <td className="p-2 text-right">{s.totals.profit_per_ha === null ? "—" : rupees(s.totals.profit_per_ha)}</td>
@@ -136,7 +136,7 @@ export default function FinancePage() {
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
           ← Dashboard
         </Button>
-        <h1 className="mt-2 text-3xl font-bold text-green-700">Farm accounts</h1>
+        <h1 className="mt-2 text-3xl font-bold text-primary">Farm accounts</h1>
         <p className="text-sm text-muted-foreground">Track money in and out for each crop season.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading your accounts…</p>}>

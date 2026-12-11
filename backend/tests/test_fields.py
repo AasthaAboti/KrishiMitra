@@ -1,11 +1,10 @@
 import pytest
 
-# ~1.16 ha square near Nagpur, [lng, lat] order
-SQUARE = [[79.0, 21.1], [79.001, 21.1], [79.001, 21.101], [79.0, 21.101], [79.0, 21.1]]
-
 FIELD = {
     "name": "North plot",
-    "boundary": {"type": "Polygon", "coordinates": [SQUARE]},
+    "length_m": 120,
+    "breadth_m": 80,  # 0.96 ha
+    "soil_type": "alluvial",
     "nitrogen": 90,
     "phosphorus": 42,
     "potassium": 43,
@@ -29,21 +28,24 @@ def farmer(client):
     return client
 
 
-def test_create_field_calculates_area_and_center(farmer):
+def test_create_field_calculates_area(farmer):
     res = farmer.post("/fields", json=FIELD)
     assert res.status_code == 201
     body = res.json()
-    assert body["area_hectares"] == pytest.approx(1.156, abs=0.01)
-    assert body["center_lat"] == pytest.approx(21.1005)
-    assert body["center_lng"] == pytest.approx(79.0005)
+    assert body["area_hectares"] == pytest.approx(0.96)
+    assert body["soil_type"] == "alluvial"
+    assert body["crop"] is None  # empty field
+    assert "boundary" not in body
 
 
-def test_unclosed_ring_is_closed_automatically(farmer):
-    open_ring = SQUARE[:-1]
-    res = farmer.post("/fields", json={**FIELD, "boundary": {"type": "Polygon", "coordinates": [open_ring]}})
+def test_field_already_sown(farmer):
+    res = farmer.post("/fields", json={**FIELD, "crop": " Rice "})
     assert res.status_code == 201
-    ring = res.json()["boundary"]["coordinates"][0]
-    assert ring[0] == ring[-1]
+    assert res.json()["crop"] == "rice"
+
+
+def test_unknown_crop_rejected(farmer):
+    assert farmer.post("/fields", json={**FIELD, "crop": "tobacco"}).status_code == 422
 
 
 def test_list_only_returns_my_fields(client):
@@ -78,8 +80,10 @@ def test_update_and_delete(farmer):
         {"humidity": 120},
         {"nitrogen": -1},
         {"name": "   "},
-        {"boundary": {"type": "Polygon", "coordinates": [[[79.0, 21.1], [79.001, 21.1], [79.0, 21.1]]]}},
-        {"boundary": {"type": "Polygon", "coordinates": [[[200, 21.1], [79.001, 21.1], [79.0, 21.101], [200, 21.1]]]}},
+        {"length_m": 0},
+        {"breadth_m": -5},
+        {"soil_type": "moon dust"},
+        {"length_m": 2, "breadth_m": 2},  # 4 m²: too small to be a field
     ],
 )
 def test_invalid_values_rejected(farmer, change):
@@ -87,8 +91,7 @@ def test_invalid_values_rejected(farmer, change):
 
 
 def test_huge_field_rejected(farmer):
-    huge = [[78, 21], [80, 21], [80, 23], [78, 23], [78, 21]]
-    res = farmer.post("/fields", json={**FIELD, "boundary": {"type": "Polygon", "coordinates": [huge]}})
+    res = farmer.post("/fields", json={**FIELD, "length_m": 5000, "breadth_m": 5000})  # 2,500 ha
     assert res.status_code == 422
 
 

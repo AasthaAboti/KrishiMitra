@@ -1,18 +1,23 @@
 "use client";
 
+import { useId } from "react";
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { rupees, rupeesShort } from "@/lib/finance";
+import { CATEGORIES, rupees, rupeesShort } from "@/lib/finance";
 
 export const axis = { stroke: "var(--viz-grid)", tick: { fill: "var(--viz-text)", fontSize: 12 } };
 
@@ -51,56 +56,96 @@ export function RoundedBar(props: { x?: number; y?: number; width?: number; heig
 
 type SeasonPoint = { label: string; income: number; expense: number; profit: number };
 
+// A dot on every season (>= 8px) so single seasons still show; bigger dot on hover.
+const dot = { r: 4, strokeWidth: 2, stroke: "var(--card, #fff)" };
+const activeDot = { r: 6, strokeWidth: 2, stroke: "var(--card, #fff)" };
+const crosshair = { stroke: "var(--viz-text)", strokeDasharray: "3 3" };
+
+// Income and expense per season as two lines. Expense is dashed, so the two differ by more than colour.
 export function IncomeExpenseChart({ data }: { data: SeasonPoint[] }) {
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} barGap={2} barCategoryGap="30%" margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
-        <XAxis dataKey="label" {...axis} tickLine={false} />
+        <XAxis dataKey="label" {...axis} tickLine={false} padding={{ left: 24, right: 24 }} />
         <YAxis {...axis} tickLine={false} axisLine={false} tickFormatter={rupeesShort} width={56} />
-        <Tooltip content={<Tip />} cursor={{ fill: "var(--viz-grid)", opacity: 0.4 }} />
-        {/* Keep legend in bar order (income, then expense), not alphabetical. */}
-        <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }}
+        <Tooltip content={<Tip />} cursor={crosshair} />
+        <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 12 }}
           itemSorter={(item) => (item.dataKey === "income" ? 0 : 1)}
           formatter={(value) => <span style={{ color: "var(--viz-text)" }}>{value}</span>} />
-        <Bar dataKey="income" name="Income" fill="var(--viz-income)" maxBarSize={28} shape={<RoundedBar />} />
-        <Bar dataKey="expense" name="Expense" fill="var(--viz-expense)" maxBarSize={28} shape={<RoundedBar />} />
-      </BarChart>
+        <Line type="monotone" dataKey="income" name="Income" stroke="var(--viz-income)" strokeWidth={2}
+          dot={{ ...dot, fill: "var(--viz-income)" }} activeDot={{ ...activeDot, fill: "var(--viz-income)" }} />
+        <Line type="monotone" dataKey="expense" name="Expense" stroke="var(--viz-expense)" strokeWidth={2}
+          strokeDasharray="6 4" dot={{ ...dot, fill: "var(--viz-expense)" }} activeDot={{ ...activeDot, fill: "var(--viz-expense)" }} />
+      </LineChart>
     </ResponsiveContainer>
   );
 }
 
+// Profit per season as one line with a soft fill down to ₹0; above the ₹0 line = profit, below = loss.
 export function ProfitChart({ data }: { data: SeasonPoint[] }) {
+  const id = useId().replace(/:/g, "");
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id={`profit-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--viz-profit)" stopOpacity={0.35} />
+            <stop offset="100%" stopColor="var(--viz-profit)" stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
-        <XAxis dataKey="label" {...axis} tickLine={false} />
+        <XAxis dataKey="label" {...axis} tickLine={false} padding={{ left: 24, right: 24 }} />
         <YAxis {...axis} tickLine={false} axisLine={false} tickFormatter={rupeesShort} width={56} />
-        <ReferenceLine y={0} stroke="var(--viz-text)" />
-        <Tooltip content={<Tip />} cursor={{ fill: "var(--viz-grid)", opacity: 0.4 }} />
-        <Bar dataKey="profit" name="Profit / loss" maxBarSize={36} shape={<RoundedBar />}>
-          {data.map((d) => (
-            <Cell key={d.label} fill={d.profit >= 0 ? "var(--viz-profit)" : "var(--viz-loss)"} />
-          ))}
-        </Bar>
-      </BarChart>
+        <ReferenceLine y={0} stroke="var(--viz-text)" strokeDasharray="4 4" />
+        <Tooltip content={<Tip />} cursor={crosshair} />
+        <Area type="monotone" dataKey="profit" name="Profit / loss" baseValue={0} stroke="var(--viz-profit)" strokeWidth={2}
+          fill={`url(#profit-${id})`} dot={{ ...dot, fill: "var(--viz-profit)" }} activeDot={{ ...activeDot, fill: "var(--viz-profit)" }} />
+      </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-// Horizontal bars, biggest first: "where did the money go?" One series, so no legend.
+// Fixed colour per category (never by rank): the validated categorical palette's dark-mode steps; "Other" is grey.
+const CATEGORY_COLORS: Record<string, string> = {
+  seed: "#338ced", fertiliser: "#e76624", pesticide: "#00a888", labour: "#d28e05", irrigation: "#e24d8b",
+  machinery: "#0aac23", land_rent: "#9887ef", transport: "#eb6263", other: "#8c8c8c",
+};
+const labelToKey = Object.fromEntries(Object.entries(CATEGORIES.expense).map(([k, v]) => [v, k]));
+
+// "Where did the money go?": a donut for the share, with a list that names every slice and its amount.
 export function CategoryChart({ data }: { data: { name: string; amount: number }[] }) {
   const sorted = [...data].sort((a, b) => b.amount - a.amount);
+  const total = sorted.reduce((s, d) => s + d.amount, 0);
+  const color = (name: string) => CATEGORY_COLORS[labelToKey[name] ?? "other"] ?? CATEGORY_COLORS.other;
   return (
-    <ResponsiveContainer width="100%" height={Math.max(120, sorted.length * 34 + 24)}>
-      <BarChart data={sorted} layout="vertical" barCategoryGap={6} margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
-        <CartesianGrid horizontal={false} stroke="var(--viz-grid)" />
-        <XAxis type="number" {...axis} tickLine={false} tickFormatter={rupeesShort} />
-        <YAxis type="category" dataKey="name" {...axis} tickLine={false} axisLine={false} width={130} />
-        <Tooltip content={<Tip />} cursor={{ fill: "var(--viz-grid)", opacity: 0.4 }} />
-        <Bar dataKey="amount" name="Spent" fill="var(--viz-expense)" maxBarSize={22} radius={[0, 4, 4, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="grid items-center gap-4 sm:grid-cols-[180px_1fr]">
+      <div className="relative h-[180px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Tooltip content={<Tip />} />
+            {/* 2px surface-coloured gaps between slices */}
+            <Pie data={sorted} dataKey="amount" nameKey="name" innerRadius="62%" outerRadius="100%"
+              stroke="var(--card, #fff)" strokeWidth={2} startAngle={90} endAngle={-270} isAnimationActive={false}>
+              {sorted.map((d) => <Cell key={d.name} fill={color(d.name)} />)}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
+          <p className="text-xs text-muted-foreground">Spent</p>
+          <p className="font-semibold">{rupeesShort(total)}</p>
+        </div>
+      </div>
+      <ul className="grid gap-1.5 text-sm">
+        {sorted.map((d) => (
+          <li key={d.name} className="flex items-center gap-2">
+            <span className="inline-block size-2.5 shrink-0 rounded-sm" style={{ background: color(d.name) }} />
+            <span className="flex-1 truncate">{d.name}</span>
+            <span className="text-muted-foreground">{Math.round((d.amount / total) * 100)}%</span>
+            <span className="w-20 text-right font-medium">{rupees(d.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

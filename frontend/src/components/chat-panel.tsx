@@ -21,7 +21,7 @@ function AnswerText({ text }: { text: string }) {
         /^\*\*[^*]+\*\*$/.test(part) ? (
           <strong key={i}>{part.slice(2, -2)}</strong>
         ) : /^\[\d+\]$/.test(part) ? (
-          <sup key={i} className="mx-0.5 rounded bg-green-100 px-1 text-[10px] font-semibold text-green-800">
+          <sup key={i} className="mx-0.5 rounded bg-primary/15 px-1 text-[10px] font-semibold text-primary">
             {part.slice(1, -1)}
           </sup>
         ) : (
@@ -40,7 +40,7 @@ function Sources({ sources }: { sources: ChatSource[] }) {
       <ol className="mt-1 space-y-0.5 pl-1">
         {sources.map((s, i) => (
           <li key={i}>
-            <span className="font-semibold text-green-800">[{i + 1}]</span>{" "}
+            <span className="font-semibold text-primary">[{i + 1}]</span>{" "}
             {s.type === "field" ? "🌾 " : s.type === "market" ? "💰 " : "📘 "}
             {s.title}
             {s.heading && ` – ${s.heading}`}
@@ -139,7 +139,7 @@ export function ChatPanel({ initial }: { initial: ChatMessage[] }) {
         )}
         {messages.map((m) =>
           m.role === "user" ? (
-            <div key={m.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-green-700 px-4 py-2 text-white">
+            <div key={m.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-primary-foreground">
               <p className="whitespace-pre-wrap">{m.content}</p>
             </div>
           ) : (

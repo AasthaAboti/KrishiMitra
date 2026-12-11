@@ -31,3 +31,19 @@ export function cropName(crop: string): string {
 export function cropIcon(crop: string): string {
   return CROPS[crop]?.icon ?? "🌱";
 }
+
+/** All 22 crops as { id, name, icon }, sorted by name (for dropdowns). */
+export const CROP_LIST = Object.entries(CROPS)
+  .map(([id, c]) => ({ id, ...c }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+/** The main soil types of India, with their common Hindi names. */
+export const SOIL_TYPES: Record<string, string> = {
+  alluvial: "Alluvial (jalodh)",
+  black: "Black / regur (kali mitti)",
+  red: "Red (lal mitti)",
+  laterite: "Laterite",
+  sandy: "Sandy / desert (balui)",
+  clay: "Clay (chikni)",
+  loamy: "Loamy (domat)",
+};

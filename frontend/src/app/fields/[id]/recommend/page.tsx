@@ -17,7 +17,7 @@ async function Recommendations({ params }: { params: Promise<{ id: string }> }) 
   return (
     <>
       <div>
-        <h1 className="text-3xl font-bold text-green-700">Best crops for {field.name}</h1>
+        <h1 className="text-3xl font-bold text-primary">Best crops for {field.name}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Based on your soil (N {field.nitrogen}, P {field.phosphorus}, K {field.potassium}, pH{" "}
           {field.ph}) and climate ({field.temperature} °C, {field.humidity}% humidity,{" "}

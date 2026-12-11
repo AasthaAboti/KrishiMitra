@@ -39,7 +39,7 @@ def test_dashboard_combines_fields_seasons_and_prices(client, ingest):
                              "in_progress": False}]
 
     north, south = d["fields"]
-    assert north["boundary"]["type"] == "Polygon"  # the 3D view needs the shape
+    assert (north["length_m"], north["breadth_m"]) == (120, 80)  # the 3D view draws this size
     assert north["latest_season"]["label"] == "Kharif 2026 · Rice"
     assert north["price"] == {"commodity": "Paddy(Common)", "date": "2026-12-09", "median_modal": 2500,
                               "mandis": 3, "previous_date": "2026-12-08", "change_pct": 4.2}
