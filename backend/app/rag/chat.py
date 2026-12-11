@@ -33,7 +33,11 @@ class MissingCredentials(Exception):
 
 
 class LLMUnavailable(Exception):
-    """The local Ollama server is not running or the model is not downloaded."""
+    """The chat model can't be reached (Ollama not running, model missing, no Gemini key...)."""
+
+
+class LLMBusy(Exception):
+    """The free-tier limit was hit (too many questions); try again in a bit."""
 
 
 HISTORY_TURNS = 10  # past messages sent back to Claude so follow-up questions make sense
@@ -103,7 +107,7 @@ async def stream_answer(messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
 
     reason is "end_turn", "max_tokens" or "refusal", whichever provider is used.
     """
-    stream = stream_claude if settings.llm_provider == "claude" else stream_ollama
+    stream = {"claude": stream_claude, "gemini": stream_gemini}.get(settings.llm_provider, stream_ollama)
     async for item in stream(messages):
         yield item
 
@@ -142,6 +146,57 @@ async def stream_ollama(messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
         raise LLMUnavailable("Ollama is not running.") from exc
     except httpx.HTTPStatusError as exc:
         raise LLMUnavailable(f"Ollama error {exc.response.status_code}.") from exc
+    yield "stop", reason
+
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta"
+GEMINI_BLOCKED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
+
+
+def _gemini_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(base_url=GEMINI_URL, timeout=httpx.Timeout(120.0, connect=10.0))
+
+
+async def stream_gemini(messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
+    """Google Gemini free tier (used online). Streams Server-Sent Events, one JSON per "data:" line."""
+    if not settings.gemini_api_key:
+        raise LLMUnavailable("GEMINI_API_KEY is not set.")
+    body = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        # Gemini calls the assistant "model".
+        "contents": [{"role": "model" if m["role"] == "assistant" else "user",
+                      "parts": [{"text": m["content"]}]} for m in messages],
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2000},
+    }
+    reason = "end_turn"
+    try:
+        async with _gemini_client() as client:
+            async with client.stream(
+                "POST", f"/models/{settings.gemini_model}:streamGenerateContent",
+                params={"alt": "sse"}, headers={"x-goog-api-key": settings.gemini_api_key}, json=body,
+            ) as res:
+                if res.status_code == 429:
+                    raise LLMBusy()
+                res.raise_for_status()
+                async for line in res.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    chunk = json.loads(line[5:])
+                    if chunk.get("promptFeedback", {}).get("blockReason"):
+                        reason = "refusal"
+                    for cand in chunk.get("candidates", [])[:1]:
+                        for part in cand.get("content", {}).get("parts", []):
+                            if (text := part.get("text")) and not part.get("thought"):
+                                yield "text", text
+                        finish = cand.get("finishReason")
+                        if finish == "MAX_TOKENS":
+                            reason = "max_tokens"
+                        elif finish in GEMINI_BLOCKED:
+                            reason = "refusal"
+    except httpx.ConnectError as exc:
+        raise LLMUnavailable("Can't reach Gemini.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise LLMUnavailable(f"Gemini error {exc.response.status_code}.") from exc
     yield "stop", reason
 
 

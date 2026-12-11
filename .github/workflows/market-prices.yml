@@ -1,0 +1,21 @@
+# Every evening, fetch mandi prices from data.gov.in and send them to the online backend
+# (the online version of the n8n workflow). Also runnable by hand from the Actions tab.
+name: Daily mandi prices
+
+on:
+  schedule:
+    - cron: "30 13 * * *" # 13:30 UTC = 7 PM in India
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch and send prices
+        run: python3 backend/scripts/fetch_market_prices.py
+        env:
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          MARKET_INGEST_TOKEN: ${{ secrets.MARKET_INGEST_TOKEN }}
+          KRISHIMITRA_API_URL: ${{ vars.KRISHIMITRA_API_URL }}
