@@ -203,3 +203,57 @@ def test_ollama_missing_model(monkeypatch):
     use_fake_ollama(monkeypatch, lambda r: httpx.Response(404, text="model not found"))
     with pytest.raises(chat.LLMUnavailable):
         collect(chat.stream_ollama([]))
+
+
+def use_fake_gemini(monkeypatch, handler):
+    monkeypatch.setattr(chat.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(chat, "_gemini_client", lambda: httpx.AsyncClient(
+        base_url="http://gemini", transport=httpx.MockTransport(handler)))
+
+
+def sse_lines(*chunks):
+    return "".join(f"data: {json.dumps(c)}\r\n\r\n" for c in chunks)
+
+
+def test_gemini_streams_text(monkeypatch):
+    sent = {}
+
+    def handler(request):
+        sent["body"] = json.loads(request.content)
+        sent["key"] = request.headers["x-goog-api-key"]
+        return httpx.Response(200, text=sse_lines(
+            {"candidates": [{"content": {"parts": [{"text": "Use "}]}}]},
+            {"candidates": [{"content": {"parts": [{"text": "urea [1]."}]}, "finishReason": "STOP"}]},
+        ))
+
+    use_fake_gemini(monkeypatch, handler)
+    out = collect(chat.stream_gemini([{"role": "user", "content": "q"},
+                                      {"role": "assistant", "content": "a"},
+                                      {"role": "user", "content": "q2"}]))
+    assert out == [("text", "Use "), ("text", "urea [1]."), ("stop", "end_turn")]
+    assert sent["key"] == "test-key"
+    assert [c["role"] for c in sent["body"]["contents"]] == ["user", "model", "user"]
+    assert "systemInstruction" in sent["body"]
+
+
+def test_gemini_stop_reasons(monkeypatch):
+    use_fake_gemini(monkeypatch, lambda r: httpx.Response(200, text=sse_lines(
+        {"candidates": [{"content": {"parts": [{"text": "x"}]}, "finishReason": "MAX_TOKENS"}]})))
+    assert collect(chat.stream_gemini([]))[-1] == ("stop", "max_tokens")
+    use_fake_gemini(monkeypatch, lambda r: httpx.Response(200, text=sse_lines(
+        {"candidates": [{"finishReason": "SAFETY"}]})))
+    assert collect(chat.stream_gemini([]))[-1] == ("stop", "refusal")
+
+
+def test_gemini_rate_limit_gives_busy_message(client, monkeypatch):
+    use_fake_gemini(monkeypatch, lambda r: httpx.Response(429, text="{}"))
+    monkeypatch.setattr(chat.settings, "llm_provider", "gemini")
+    login_as(client, "a@example.com")
+    events = parse_sse(client.post("/chat", json={"message": "hi"}).text)
+    assert events[-1] == ("error", "The AI is busy right now. Please try again in a minute.")
+
+
+def test_gemini_without_key_is_unavailable(monkeypatch):
+    monkeypatch.setattr(chat.settings, "gemini_api_key", None)
+    with pytest.raises(chat.LLMUnavailable):
+        collect(chat.stream_gemini([]))
