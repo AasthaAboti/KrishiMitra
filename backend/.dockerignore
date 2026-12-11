@@ -1,0 +1,12 @@
+# Keep the build context small and free of local/secret files.
+.venv/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+.DS_Store
+tests/
+scripts/
+# Rebuilt inside the image (downloaded + trained), so the image never depends on local files.
+data/raw/
+ml_artifacts/
+# (vendor/ is kept: the Dockerfile mounts it during the build but never copies it into the image.)
