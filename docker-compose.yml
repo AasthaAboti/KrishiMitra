@@ -33,12 +33,51 @@ services:
       N8N_DIAGNOSTICS_ENABLED: "false"
       DATA_GOV_IN_API_KEY: ${DATA_GOV_IN_API_KEY:-}
       MARKET_INGEST_TOKEN: ${MARKET_INGEST_TOKEN:-}
-      KRISHIMITRA_API_URL: http://host.docker.internal:8000  # the backend on your Mac
+      # Backend address: your Mac's dev server by default; http://backend:8000 for the full stack.
+      KRISHIMITRA_API_URL: ${N8N_BACKEND_URL:-http://host.docker.internal:8000}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - n8n_data:/home/node/.n8n
       - ./n8n/workflows:/workflows:ro       # workflow files kept in git
+
+  # ---- Full stack (Feature 8). Only started with:  docker compose --profile app up -d --build ----
+  # Plain `docker compose up -d` still starts just db + n8n for local development.
+
+  # The FastAPI backend. Not published to your Mac: only the frontend talks to it.
+  backend:
+    profiles: ["app"]
+    build: ./backend
+    platform: linux/amd64   # see backend/Dockerfile
+    image: krishimitra-backend
+    container_name: krishimitra-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db          # the db service above, by its name on Docker's network
+      POSTGRES_PORT: "5432"
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}  # Ollama on your Mac
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The Next.js site: the only thing the browser talks to (it forwards /api/* to the backend).
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    image: krishimitra-frontend
+    container_name: krishimitra-frontend
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:

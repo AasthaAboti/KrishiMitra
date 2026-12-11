@@ -27,3 +27,7 @@ out/
 
 # --- Trained ML models (rebuild with: cd backend && .venv/bin/python -m app.ml.train_crop) ---
 backend/ml_artifacts/*.joblib
+
+# --- Backend Docker download cache (see backend/scripts/prefetch-for-docker.sh) ---
+backend/vendor/*
+!backend/vendor/README.md
