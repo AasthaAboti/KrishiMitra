@@ -3,40 +3,21 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-MAX_CORNERS = 200
-
-
-class Polygon(BaseModel):
-    """GeoJSON Polygon. Coordinates are [lng, lat] (GeoJSON order), outer ring only."""
-
-    type: Literal["Polygon"]
-    coordinates: list[list[list[float]]]
-
-    @field_validator("coordinates")
-    @classmethod
-    def check_ring(cls, v: list[list[list[float]]]) -> list[list[list[float]]]:
-        if len(v) != 1:
-            raise ValueError("Field must be one shape with no holes")
-        ring = v[0]
-        if any(len(p) != 2 for p in ring):
-            raise ValueError("Each point must be [longitude, latitude]")
-        if ring and ring[0] != ring[-1]:
-            ring = ring + [ring[0]]  # close the shape if the client didn't
-        if len(set(map(tuple, ring[:-1]))) < 3:
-            raise ValueError("Draw at least 3 corners")
-        if len(ring) - 1 > MAX_CORNERS:
-            raise ValueError(f"At most {MAX_CORNERS} corners")
-        for lng, lat in ring:
-            if not (-180 <= lng <= 180 and -90 <= lat <= 90):
-                raise ValueError("Point is outside the map")
-        return [ring]
+# Main soil types of India (the farmer picks one; it's shown back to them and given to the advisor).
+SoilType = Literal["alluvial", "black", "red", "laterite", "sandy", "clay", "loamy"]
 
 
 class FieldIn(BaseModel):
-    """What the farm setup form sends. Ranges catch typos (e.g. pH 65 instead of 6.5)."""
+    """What the field form sends. Ranges catch typos (e.g. pH 65 instead of 6.5)."""
 
     name: str = Field(min_length=1, max_length=80)
-    boundary: Polygon
+
+    # Size in metres: easy to pace out or read from land papers.
+    length_m: float = Field(gt=0, le=10_000)
+    breadth_m: float = Field(gt=0, le=10_000)
+    soil_type: SoilType
+    # Already sown? Which crop. Empty (None) = the field is empty.
+    crop: str | None = Field(default=None, max_length=40)
 
     nitrogen: float = Field(ge=0, le=500, description="N, kg/ha")
     phosphorus: float = Field(ge=0, le=500, description="P, kg/ha")
@@ -55,14 +36,17 @@ class FieldIn(BaseModel):
             raise ValueError("Name can't be empty")
         return v
 
+    @field_validator("crop")
+    @classmethod
+    def empty_crop_is_none(cls, v: str | None) -> str | None:
+        return v.strip().lower() or None if v else None
+
 
 class FieldOut(FieldIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    crop: str | None
+    soil_type: SoilType | None  # fields added before soil types existed may not have one
     area_hectares: float
-    center_lat: float
-    center_lng: float
     created_at: datetime
     updated_at: datetime

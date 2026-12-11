@@ -35,7 +35,7 @@ export function BackendStatus() {
       <span className="text-sm text-muted-foreground">Backend:</span>
       {status === "checking" && <Badge variant="secondary">Checking…</Badge>}
       {status === "online" && (
-        <Badge className="bg-green-600 text-white">Online</Badge>
+        <Badge className="bg-primary text-primary-foreground">Online</Badge>
       )}
       {status === "offline" && <Badge variant="destructive">Offline</Badge>}
       <Button variant="outline" size="sm" onClick={check}>

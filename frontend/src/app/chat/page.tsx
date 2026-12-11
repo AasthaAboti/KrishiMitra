@@ -19,7 +19,7 @@ export default function ChatPage() {
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
           ← Dashboard
         </Button>
-        <h1 className="mt-2 text-3xl font-bold text-green-700">Ask KrishiMitra</h1>
+        <h1 className="mt-2 text-3xl font-bold text-primary">Ask KrishiMitra</h1>
         <p className="text-sm text-muted-foreground">
           Answers use crop guides and your saved fields. General advice: confirm sprays and doses with
           your local KVK.

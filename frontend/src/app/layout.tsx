@@ -21,7 +21,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // "dark theme-farm": the dark green farm theme for every page (see globals.css).
+      className={`${geistSans.variable} ${geistMono.variable} dark theme-farm h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

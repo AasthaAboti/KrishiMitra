@@ -36,7 +36,7 @@ export function EntryList({ seasonId, entries }: { seasonId: number; entries: En
               {e.quantity_quintals && <span className="text-muted-foreground"> · {e.quantity_quintals} q</span>}
               {e.note && <span className="block text-xs text-muted-foreground">{e.note}</span>}
             </span>
-            <span className={`font-semibold ${e.kind === "income" ? "text-green-700" : ""}`}>
+            <span className={`font-semibold ${e.kind === "income" ? "text-primary" : ""}`}>
               {e.kind === "income" ? "+" : "−"}{rupees(e.amount)}
             </span>
             <Button variant="ghost" size="sm" onClick={() => setEditing(e.id)}>Edit</Button>

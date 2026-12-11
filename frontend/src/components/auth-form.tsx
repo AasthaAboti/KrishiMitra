@@ -104,7 +104,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {isSignup ? "Already have an account? " : "New here? "}
             <Link
               href={isSignup ? "/login" : "/signup"}
-              className="font-medium text-green-700 underline-offset-4 hover:underline"
+              className="font-medium text-primary underline-offset-4 hover:underline"
             >
               {isSignup ? "Log in" : "Create an account"}
             </Link>

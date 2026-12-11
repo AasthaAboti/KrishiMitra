@@ -90,7 +90,7 @@ async function Prices({ searchParams }: { searchParams: Promise<Record<string, s
                     </span>
                   </td>
                   <td className="p-2 text-right">{rupees(p.min_price)}</td>
-                  <td className="p-2 text-right font-semibold text-green-700">{rupees(p.modal_price)}</td>
+                  <td className="p-2 text-right font-semibold text-primary">{rupees(p.modal_price)}</td>
                   <td className="p-2 text-right">{rupees(p.max_price)}</td>
                 </tr>
               ))}
@@ -109,7 +109,7 @@ export default function MarketPage(props: PageProps<"/market">) {
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
           ← Dashboard
         </Button>
-        <h1 className="mt-2 text-3xl font-bold text-green-700">Mandi prices</h1>
+        <h1 className="mt-2 text-3xl font-bold text-primary">Mandi prices</h1>
         <p className="text-sm text-muted-foreground">
           Daily prices from data.gov.in (Agmarknet), in rupees per quintal (100 kg). Modal = the most
           common price that day.

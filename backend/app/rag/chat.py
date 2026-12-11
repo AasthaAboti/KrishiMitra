@@ -43,7 +43,8 @@ def field_sources(fields: list[Field]) -> list[dict]:
     sources = []
     for f in fields:
         text = (
-            f"Field '{f.name}': {f.area_hectares:.2f} ha, current crop: {f.crop or 'not set'}. "
+            f"Field '{f.name}': {f.area_hectares:.2f} ha ({f.length_m:g} m × {f.breadth_m:g} m), "
+            f"{f.soil_type or 'unknown'} soil, current crop: {f.crop or 'none (field is empty)'}. "
             f"Soil N {f.nitrogen}, P {f.phosphorus}, K {f.potassium} (kg/ha), pH {f.ph}. "
             f"Climate: {f.temperature} °C, humidity {f.humidity}%, rainfall {f.rainfall} mm."
         )

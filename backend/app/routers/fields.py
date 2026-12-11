@@ -3,8 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
-from app.core.geo import polygon_area_m2, ring_center
 from app.database import get_db
+from app.ml import crop_model
 from app.models.field import Field
 from app.models.user import User
 from app.schemas.field import FieldIn, FieldOut
@@ -15,20 +15,19 @@ MAX_AREA_HA = 1000  # bigger than any real smallholding; stops accidental countr
 
 
 def _apply(field: Field, data: FieldIn) -> None:
-    """Copy form values onto the row and recalculate area and center from the shape."""
-    ring = data.boundary.coordinates[0]
-    area_ha = polygon_area_m2(ring) / 10_000
+    """Copy form values onto the row and calculate the area from length × breadth."""
+    area_ha = data.length_m * data.breadth_m / 10_000
     if area_ha < 0.001:  # 10 m²
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Field is too small")
     if area_ha > MAX_AREA_HA:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, f"Field is larger than {MAX_AREA_HA} ha"
         )
-    for key, value in data.model_dump(exclude={"boundary"}).items():
+    if data.crop is not None and data.crop not in crop_model.known_crops():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown crop")
+    for key, value in data.model_dump().items():
         setattr(field, key, value)
-    field.boundary = data.boundary.model_dump()
     field.area_hectares = round(area_ha, 3)
-    field.center_lat, field.center_lng = ring_center(ring)
 
 
 def get_own_field(field_id: int, user: User, db: Session) -> Field:

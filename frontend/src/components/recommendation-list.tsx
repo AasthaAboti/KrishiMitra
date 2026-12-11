@@ -25,7 +25,7 @@ function ReasonRow({ reason, crop, maxImpact }: { reason: Reason; crop: string; 
     <li className="grid gap-1">
       <div className="flex items-center justify-between gap-2 text-sm">
         <span>
-          <span className={helps ? "text-green-700" : "text-red-600"}>{helps ? "▲" : "▼"}</span>{" "}
+          <span className={helps ? "text-primary" : "text-destructive"}>{helps ? "▲" : "▼"}</span>{" "}
           <span className="font-medium">{reason.label}</span> {fmt(reason.value)}
           {unit}
         </span>
@@ -36,7 +36,7 @@ function ReasonRow({ reason, crop, maxImpact }: { reason: Reason; crop: string; 
       </div>
       <div className="h-1.5 w-full rounded bg-muted">
         <div
-          className={`h-1.5 rounded ${helps ? "bg-green-600" : "bg-red-500"}`}
+          className={`h-1.5 rounded ${helps ? "bg-primary" : "bg-destructive"}`}
           style={{ width: `${width}%` }}
         />
       </div>
@@ -78,7 +78,7 @@ export function RecommendationList({
         const maxImpact = Math.max(...c.reasons.map((r) => Math.abs(r.impact)), 1e-9);
         const isChosen = current === c.crop;
         return (
-          <Card key={c.crop} className={isChosen ? "ring-2 ring-green-600" : ""}>
+          <Card key={c.crop} className={isChosen ? "ring-2 ring-primary" : ""}>
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center justify-between gap-3">
                 <span className="flex items-center gap-3 text-xl">
@@ -89,7 +89,7 @@ export function RecommendationList({
                     <span className="text-muted-foreground">#{rank + 1}</span> {cropName(c.crop)}
                   </span>
                 </span>
-                <Badge className={rank === 0 ? "bg-green-600 text-white" : ""} variant={rank === 0 ? "default" : "secondary"}>
+                <Badge className={rank === 0 ? "bg-primary text-primary-foreground" : ""} variant={rank === 0 ? "default" : "secondary"}>
                   {percent(c.confidence)} match
                 </Badge>
               </CardTitle>
@@ -105,7 +105,7 @@ export function RecommendationList({
               </div>
               {isChosen ? (
                 <div className="flex items-center gap-3">
-                  <Badge className="bg-green-600 text-white">✓ Your crop</Badge>
+                  <Badge className="bg-primary text-primary-foreground">✓ Your crop</Badge>
                   <Button variant="ghost" size="sm" disabled={!!saving} onClick={() => choose(null)}>
                     Undo
                   </Button>

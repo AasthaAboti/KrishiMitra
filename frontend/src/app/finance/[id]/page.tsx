@@ -39,7 +39,7 @@ async function Season({ params }: { params: Promise<{ id: string }> }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-3xl font-bold text-green-700">{s.label}</h1>
+          <h1 className="text-3xl font-bold text-primary">{s.label}</h1>
           <p className="text-sm text-muted-foreground">
             {s.field_name ?? "No field linked"}
             {s.area_hectares && ` · ${s.area_hectares} ha`} · started {shortDate(s.start_date)}
@@ -53,7 +53,7 @@ async function Season({ params }: { params: Promise<{ id: string }> }) {
           sub={s.avg_sale_price ? `${s.quintals_sold} q sold · avg ${rupees(s.avg_sale_price)}/q` : undefined} />
         <Stat label="Expense" value={rupees(t.expense)} />
         <Stat label={t.profit >= 0 ? "Profit" : "Loss"} value={rupees(t.profit)}
-          tone={t.profit >= 0 ? "text-green-700" : "text-destructive"} />
+          tone={t.profit >= 0 ? "text-primary" : "text-destructive"} />
         <Stat label="Profit per hectare" value={t.profit_per_ha === null ? "—" : rupees(t.profit_per_ha)}
           sub={t.profit_per_ha === null ? "Add the area to see this" : undefined} />
       </div>
