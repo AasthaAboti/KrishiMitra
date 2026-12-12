@@ -36,7 +36,11 @@ def _session():
     import onnxruntime as ort
 
     opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 2  # small servers have few CPUs
+    # One thread that sleeps when idle: the free server has only a slice of a CPU, and extra
+    # threads would spin and fight over it.
+    opts.intra_op_num_threads = 1
+    opts.inter_op_num_threads = 1
+    opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
     # Don't keep a big reserved memory pool between calls: the free server has only 512 MB.
     opts.enable_cpu_mem_arena = False
     return ort.InferenceSession(_file("onnx/model.onnx"), opts, providers=["CPUExecutionProvider"])

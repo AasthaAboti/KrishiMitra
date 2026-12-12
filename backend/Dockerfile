@@ -43,7 +43,7 @@ ADD --checksum=sha256:808e1d84a544647f1ab2fdae04f434b1842692d6be09eee18a5c2d43eb
     data/raw/crop_recommendation.csv
 # Then remove the libraries only training needs: XGBoost loads scikit-learn and pandas whenever
 # they're installed, and without them the running server fits in a 512 MB free plan.
-RUN python -m app.ml.train_crop && \
+RUN OMP_NUM_THREADS=1 python -m app.ml.train_crop && \
     pip uninstall -y scikit-learn pandas shap numba llvmlite && \
     JWT_SECRET=build-check python -c "import sys, xgboost, app.main; bad = {'sklearn', 'pandas', 'shap'} & set(sys.modules); assert not bad, bad"
 

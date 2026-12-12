@@ -30,8 +30,10 @@ def load_data():
 def candidates():
     return {
         "random_forest": RandomForestClassifier(n_estimators=300, random_state=SEED, n_jobs=-1),
+        # n_jobs=1: on small cloud build machines (a slice of a CPU) many threads fight each
+        # other and training took ~2 hours; one thread takes a few seconds per fit.
         "xgboost": XGBClassifier(
-            n_estimators=300, max_depth=6, learning_rate=0.1, random_state=SEED, n_jobs=-1
+            n_estimators=300, max_depth=6, learning_rate=0.1, random_state=SEED, n_jobs=1
         ),
     }
 
