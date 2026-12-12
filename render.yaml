@@ -1,0 +1,27 @@
+# Render blueprint: Render reads this to create the backend service (New → Blueprint).
+# Values marked "sync: false" are secrets: Render asks you for them once, they are never stored here.
+services:
+  - type: web
+    name: krishimitra-api
+    runtime: docker
+    plan: free
+    region: singapore # closest free region to India
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: JWT_SECRET # long random string
+        sync: false
+      - key: MARKET_INGEST_TOKEN # long random string, same as the GitHub secret
+        sync: false
+      - key: GEMINI_API_KEY # from Google AI Studio
+        sync: false
+      - key: CORS_ORIGINS # your Vercel address, e.g. https://krishimitra.vercel.app
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: COOKIE_SECURE
+        value: "true"

@@ -1,10 +1,13 @@
-"""Loads the trained crop model and turns a field's values into top-3 crops with reasons."""
+"""Loads the trained crop model and turns a field's values into top-3 crops with reasons.
+
+Uses only XGBoost at run time: its predict(pred_contribs=True) gives exact SHAP values (the same
+TreeSHAP maths as the shap library), so the server doesn't need shap, scikit-learn or pandas.
+"""
 
 from functools import lru_cache
 
 import joblib
 import numpy as np
-import shap
 
 from app.ml.features import FEATURES, MODEL_PATH
 
@@ -18,8 +21,14 @@ def _load():
     if not MODEL_PATH.exists():
         raise ModelNotTrained("Run: .venv/bin/python -m app.ml.train_crop")
     artifact = joblib.load(MODEL_PATH)
-    explainer = shap.TreeExplainer(artifact["model"])
-    return artifact, explainer
+    if "booster" not in artifact:  # an old model file from before the switch to XGBoost
+        raise ModelNotTrained("Old model file. Run: .venv/bin/python -m app.ml.train_crop")
+    import xgboost as xgb
+
+    booster = xgb.Booster()
+    booster.load_model(bytearray(artifact["booster"]))
+    booster.set_param({"nthread": 1})  # one request at a time is plenty on a small server
+    return artifact, booster
 
 
 def model_info() -> dict:
@@ -36,21 +45,23 @@ def known_crops() -> list[str]:
     return artifact["classes"]
 
 
-def _shap_for_row(explainer, x: np.ndarray) -> np.ndarray:
-    """SHAP values as a (features, classes) array, whatever shape the shap version returns."""
-    values = explainer.shap_values(x)
-    if isinstance(values, list):  # older shap: one (1, features) array per class
-        return np.stack([v[0] for v in values], axis=-1)
-    return values[0]  # newer shap: (1, features, classes)
+def _predict(booster, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Crop probabilities (classes,) and SHAP values (features, classes) for one row."""
+    import xgboost as xgb
+
+    data = xgb.DMatrix(x)
+    proba = booster.predict(data)[0]
+    # (classes, features + 1): the last column is the base value, not a feature.
+    contribs = booster.predict(data, pred_contribs=True)[0]
+    return proba, contribs[:, :-1].T
 
 
 def recommend(values: dict, top_k: int = 3, reasons_per_crop: int = 3) -> list[dict]:
     """values: {"nitrogen": 90, ..., "rainfall": 200}. Returns the top crops, best first."""
-    artifact, explainer = _load()
+    artifact, booster = _load()
     x = np.array([[float(values[name]) for name, *_ in FEATURES]])
 
-    proba = artifact["model"].predict_proba(x)[0]
-    shap_values = _shap_for_row(explainer, x)  # how much each input pushed each crop up/down
+    proba, shap_values = _predict(booster, x)  # shap_values: how much each input pushed each crop
     top = np.argsort(proba)[::-1][:top_k]
 
     results = []

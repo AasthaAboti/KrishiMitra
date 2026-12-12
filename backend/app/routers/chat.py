@@ -1,6 +1,5 @@
 import json
 
-import anthropic
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
@@ -13,7 +12,7 @@ from app.market.context import market_sources
 from app.database import SessionLocal, get_db
 from app.models import ChatMessage, Field, User
 from app.rag import chat
-from app.rag.chat import LLMBusy, LLMUnavailable, MissingCredentials
+from app.rag.chat import LLMBusy, LLMFailed, LLMUnavailable, MissingCredentials
 from app.rag.retrieve import search
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -97,16 +96,16 @@ async def ask(body: ChatIn, user: User = Depends(get_current_user), db: Session 
                 elif value == "max_tokens":
                     parts.append("\n\n(Answer cut short.)")
                     yield sse("delta", "\n\n(Answer cut short.)")
-        except (anthropic.AuthenticationError, MissingCredentials):
+        except MissingCredentials:
             yield sse("error", "The AI service is not set up yet (missing Claude credentials).")
             return
         except LLMUnavailable:
             yield sse("error", "The AI advisor is not running right now. Please try again later.")
             return
-        except (anthropic.RateLimitError, LLMBusy):
+        except LLMBusy:
             yield sse("error", "The AI is busy right now. Please try again in a minute.")
             return
-        except anthropic.APIError:
+        except LLMFailed:
             yield sse("error", "The AI service had a problem. Please try again.")
             return
 
