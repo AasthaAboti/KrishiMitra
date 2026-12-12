@@ -68,13 +68,17 @@ def main():
         }
         print(f"{name:14s} {results[name]}")
 
-    # Pick the winner by cross-validation (not the test set, to avoid fooling ourselves).
-    best = max(results, key=lambda n: results[n]["cv_accuracy_mean"])
-    print(f"\nBest: {best}. Refitting on all {len(y)} rows…")
+    # We ship XGBoost. Random Forest scores about the same here (both get the right crop in the
+    # top 3 every time), but XGBoost can explain its own answers (built-in SHAP) without the
+    # shap / scikit-learn / pandas libraries, so the server fits in 512 MB. Both scores are kept.
+    best = "xgboost"
+    print(f"\nShipping: {best}. Refitting on all {len(y)} rows…")
     final_model = candidates()[best].fit(X, y)
+    # Saved in XGBoost's own format (bytes), so loading it never needs scikit-learn.
+    booster_bytes = bytes(final_model.get_booster().save_raw(raw_format="ubj"))
 
     artifact = {
-        "model": final_model,
+        "booster": booster_bytes,
         "model_name": best,
         "classes": classes,
         "features": FEATURE_NAMES,
@@ -86,7 +90,7 @@ def main():
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(artifact, MODEL_PATH)
     # Small, human-readable summary that we DO commit to Git (the model file itself is not).
-    summary = {k: v for k, v in artifact.items() if k not in ("model", "crop_ranges")}
+    summary = {k: v for k, v in artifact.items() if k not in ("booster", "crop_ranges")}
     METRICS_PATH.write_text(json.dumps(summary, indent=2) + "\n")
     print(f"Saved {MODEL_PATH.name} ({MODEL_PATH.stat().st_size // 1024} KB)")
 

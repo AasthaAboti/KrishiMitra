@@ -37,7 +37,7 @@ def fetch_records(key: str) -> list[dict]:
 
 
 def wait_for_backend(api: str, minutes: int = 10) -> None:
-    """A free Hugging Face Space sleeps when unused; the first request wakes it up."""
+    """The free backend sleeps when unused; the first request wakes it up."""
     deadline = time.time() + minutes * 60
     while True:
         try:

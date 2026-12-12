@@ -4,7 +4,6 @@ import json
 from collections.abc import AsyncIterator
 from functools import lru_cache
 
-import anthropic
 import httpx
 
 from app.core.config import settings
@@ -38,6 +37,10 @@ class LLMUnavailable(Exception):
 
 class LLMBusy(Exception):
     """The free-tier limit was hit (too many questions); try again in a bit."""
+
+
+class LLMFailed(Exception):
+    """The chat service returned an error."""
 
 
 HISTORY_TURNS = 10  # past messages sent back to Claude so follow-up questions make sense
@@ -95,7 +98,10 @@ def build_messages(history: list[ChatMessage], user_turn: str) -> list[dict]:
 
 
 @lru_cache
-def _client() -> anthropic.AsyncAnthropic:
+def _client():
+    # Imported only when Claude is used: the library is large and the online server is small.
+    import anthropic
+
     # With no key in .env the SDK falls back to ANTHROPIC_API_KEY or an `ant auth login` profile.
     if settings.anthropic_api_key:
         return anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
@@ -202,6 +208,8 @@ async def stream_gemini(messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
 
 async def stream_claude(messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
     """Paid Claude API (set LLM_PROVIDER=claude and a key in .env)."""
+    import anthropic
+
     try:
         client = _client()
         stream_ctx = client.beta.messages.stream(
@@ -224,4 +232,11 @@ async def stream_claude(messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
         if "authentication" in str(exc).lower():
             raise MissingCredentials() from exc
         raise
+    # Turned into our own errors, so the chat route never has to import the Claude library.
+    except anthropic.AuthenticationError as exc:
+        raise MissingCredentials() from exc
+    except anthropic.RateLimitError as exc:
+        raise LLMBusy() from exc
+    except anthropic.APIError as exc:
+        raise LLMFailed() from exc
     yield "stop", final.stop_reason or "end_turn"
