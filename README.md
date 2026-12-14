@@ -3,6 +3,27 @@
 An AI farm advisor: crop recommendations, a farming chat assistant, live market prices,
 season finance tracking and a 3D farm dashboard.
 
+## Open the app
+
+| | Address | How |
+|---|---|---|
+| **Live online** (any device, any time) | https://krishi-mitra-ruby-chi.vercel.app | just open the link |
+| **On this Mac** | http://localhost:3000 | start it first (below), with Docker Desktop open |
+
+Start on this Mac (from the KrishiMitra folder in Terminal), then open http://localhost:3000:
+
+```bash
+docker compose --profile app up -d --build
+```
+
+Stop it (your data is kept):
+
+```bash
+docker compose --profile app stop
+```
+
+The online and Mac versions have separate databases, so each has its own accounts.
+
 ## Layout
 
 ```
