@@ -36,11 +36,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           body: JSON.stringify(Object.fromEntries(form)),
         });
       } else {
-        // FastAPI's login expects a form with "username" and "password".
+        // FastAPI's login expects a form with "username" (here: the farmer's name) and "password".
         await api("/auth/login", {
           method: "POST",
           body: new URLSearchParams({
-            username: String(form.get("email")),
+            username: String(form.get("full_name")),
             password: String(form.get("password")),
           }),
         });
@@ -66,15 +66,23 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </CardHeader>
       <form onSubmit={onSubmit}>
         <CardContent className="flex flex-col gap-4">
-          {isSignup && (
-            <div className="grid gap-2">
-              <Label htmlFor="full_name">Full name</Label>
-              <Input id="full_name" name="full_name" required minLength={2} autoComplete="name" />
-            </div>
-          )}
+          {/* The name is the login ID: same field on both forms. */}
           <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" required autoComplete="email" />
+            <Label htmlFor="full_name">Your name</Label>
+            <Input
+              id="full_name"
+              name="full_name"
+              required
+              minLength={2}
+              maxLength={60}
+              autoComplete={isSignup ? "name" : "username"}
+              placeholder="e.g. Ravi Kumar"
+            />
+            {isSignup && (
+              <p className="text-xs text-muted-foreground">
+                You&apos;ll log in with this name. If it&apos;s taken, add your village or a number.
+              </p>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>

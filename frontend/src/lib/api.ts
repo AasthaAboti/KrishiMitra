@@ -66,7 +66,6 @@ export type Recommendation = {
 
 export type User = {
   id: number;
-  email: string;
   full_name: string;
   role: "farmer" | "agronomist" | "admin";
   created_at: string;

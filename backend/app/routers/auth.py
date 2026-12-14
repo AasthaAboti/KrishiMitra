@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -8,11 +9,11 @@ from app.core.deps import COOKIE_NAME, get_current_user, require_role
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db
 from app.models.user import Role, User
-from app.schemas.auth import SignupIn, TokenOut, UserOut
+from app.schemas.auth import SignupIn, TokenOut, UserOut, clean_name
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# A real hash of a random string: used so a wrong email takes as long as a wrong password.
+# A real hash of a random string: used so a wrong name takes as long as a wrong password.
 _DUMMY_HASH = hash_password("timing-attack-dummy")
 
 
@@ -31,18 +32,30 @@ def _login_response(response: Response, user: User) -> TokenOut:
     return TokenOut(access_token=token, user=UserOut.model_validate(user))
 
 
+def _find_by_name(db: Session, name: str) -> User | None:
+    return db.scalar(select(User).where(func.lower(User.full_name) == clean_name(name).lower()))
+
+
 @router.post("/signup", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 def signup(data: SignupIn, response: Response, db: Session = Depends(get_db)):
-    if db.scalar(select(User).where(User.email == data.email)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
+    taken = HTTPException(
+        status.HTTP_409_CONFLICT,
+        "This name is already taken. Add your village or a number, e.g. "
+        f"\"{data.full_name} Nashik\" or \"{data.full_name} 2\".",
+    )
+    if _find_by_name(db, data.full_name):
+        raise taken
     user = User(
-        email=data.email,
-        full_name=data.full_name.strip(),
+        full_name=data.full_name,
         hashed_password=hash_password(data.password),
         role=Role.farmer,  # everyone starts as a farmer; only an admin can change roles
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # someone signed up with the same name at the same moment
+        db.rollback()
+        raise taken
     db.refresh(user)
     return _login_response(response, user)
 
@@ -50,14 +63,14 @@ def signup(data: SignupIn, response: Response, db: Session = Depends(get_db)):
 @router.post("/login", response_model=TokenOut)
 def login(
     response: Response,
-    form: OAuth2PasswordRequestForm = Depends(),  # fields: username (= email), password
+    form: OAuth2PasswordRequestForm = Depends(),  # fields: username (= the farmer's name), password
     db: Session = Depends(get_db),
 ):
-    user = db.scalar(select(User).where(User.email == form.username.lower()))
-    # Same error for "no such email" and "wrong password", so attackers can't tell which emails exist.
+    user = _find_by_name(db, form.username)
+    # Same error for "no such name" and "wrong password", so attackers can't tell which names exist.
     password_ok = verify_password(form.password, user.hashed_password if user else _DUMMY_HASH)
     if not user or not password_ok:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect name or password")
     return _login_response(response, user)
 
 

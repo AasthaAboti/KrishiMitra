@@ -15,11 +15,10 @@ FIELD = {
 }
 
 
-def login_as(client, email):
+def login_as(client, name):
+    """Sign up (and so log in) as a new farmer called `name`."""
     client.cookies.clear()
-    client.post(
-        "/auth/signup", json={"email": email, "full_name": "Test User", "password": "strongpass1"}
-    )
+    client.post("/auth/signup", json={"full_name": name, "password": "strongpass1"})
 
 
 @pytest.fixture
