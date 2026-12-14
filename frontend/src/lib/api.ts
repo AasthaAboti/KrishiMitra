@@ -15,6 +15,8 @@ async function errorMessage(res: Response): Promise<string> {
       return body.detail[0].msg.replace(/^Value error, /, "");
     }
   } catch {}
+  // 5xx without a message: the backend is down, restarting or (online) still waking up.
+  if (res.status >= 500) return "The server isn't responding right now. Please try again in a minute.";
   return "Something went wrong. Please try again.";
 }
 
