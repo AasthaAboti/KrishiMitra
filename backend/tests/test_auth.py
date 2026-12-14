@@ -2,15 +2,15 @@ from sqlalchemy import select
 
 from app.models.user import Role, User
 
-FARMER = {"email": "Ravi@Example.com", "full_name": "Ravi Kumar", "password": "strongpass1"}
+FARMER = {"full_name": "  Ravi   Kumar ", "password": "strongpass1"}
 
 
 def signup(client, **overrides):
     return client.post("/auth/signup", json={**FARMER, **overrides})
 
 
-def login(client, email="ravi@example.com", password="strongpass1"):
-    return client.post("/auth/login", data={"username": email, "password": password})
+def login(client, name="ravi kumar", password="strongpass1"):  # capitals don't matter
+    return client.post("/auth/login", data={"username": name, "password": password})
 
 
 def test_signup_creates_farmer_and_sets_cookie(client, db):
@@ -18,7 +18,8 @@ def test_signup_creates_farmer_and_sets_cookie(client, db):
     assert res.status_code == 201
     body = res.json()
     assert body["user"]["role"] == "farmer"
-    assert body["user"]["email"] == "ravi@example.com"  # lower-cased
+    assert body["user"]["full_name"] == "Ravi Kumar"  # spaces tidied
+    assert "email" not in body["user"]
     assert "hashed_password" not in body["user"]
     assert "access_token" in res.cookies
 
@@ -31,10 +32,15 @@ def test_signup_ignores_role_field(client):
     assert res.json()["user"]["role"] == "farmer"
 
 
-def test_duplicate_email_rejected(client):
+def test_duplicate_name_rejected(client):
     signup(client)
-    res = signup(client, email="RAVI@example.com")
+    res = signup(client, full_name="RAVI KUMAR")
     assert res.status_code == 409
+    assert "already taken" in res.json()["detail"]
+
+
+def test_signup_needs_no_email(client):
+    assert signup(client, email="ignored@example.com").status_code == 201
 
 
 def test_short_password_rejected(client):
@@ -55,10 +61,10 @@ def test_login_ok_and_me(client):
     assert client.get("/auth/me").status_code == 200
 
 
-def test_login_wrong_password_and_unknown_email_same_error(client):
+def test_login_wrong_password_and_unknown_name_same_error(client):
     signup(client)
     wrong_pw = login(client, password="wrongpass1")
-    no_user = login(client, email="nobody@example.com")
+    no_user = login(client, name="Nobody Here")
     assert wrong_pw.status_code == no_user.status_code == 401
     assert wrong_pw.json() == no_user.json()
 
