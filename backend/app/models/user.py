@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, Index, String, func
+from sqlalchemy import DateTime, Enum, Float, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -22,6 +22,10 @@ class User(Base):
     # Only accounts made before login-by-name have an email; it isn't used any more.
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, default=None)
     hashed_password: Mapped[str] = mapped_column(String(255))  # never the real password
+    # Farm location for the weather forecast: picked from a place search (village, town or city).
+    location_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    latitude: Mapped[float | None] = mapped_column(Float, default=None)
+    longitude: Mapped[float | None] = mapped_column(Float, default=None)
     role: Mapped[Role] = mapped_column(Enum(Role, name="user_role"), default=Role.farmer)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
