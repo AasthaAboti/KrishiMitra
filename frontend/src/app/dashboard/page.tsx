@@ -17,7 +17,8 @@ import { SoilChart } from "@/components/dashboard/soil-chart";
 import { FarmScene } from "@/components/farm3d";
 import { ProfitChart } from "@/components/finance/charts";
 import { LogoutButton } from "@/components/logout-button";
-import type { DashboardData } from "@/lib/api";
+import { WeatherStrip } from "@/components/weather/weather-strip";
+import type { DashboardData, Weather } from "@/lib/api";
 import { cropIcon, cropName, SOIL_TYPES } from "@/lib/crops";
 import { rupees } from "@/lib/finance";
 import { backendGet, getCurrentUser } from "@/lib/session";
@@ -35,6 +36,7 @@ const NAV = [
   { href: "/dashboard", label: "Overview" },
   { href: "/finance", label: "Accounts" },
   { href: "/market", label: "Mandi prices" },
+  { href: "/weather", label: "Weather" },
   { href: "/chat", label: "Ask advisor" },
 ];
 
@@ -193,7 +195,10 @@ function FieldCard({ field }: { field: Field }) {
 async function Dashboard() {
   const user = await getCurrentUser();
   if (!user) redirect("/login"); // not logged in -> send to login page
-  const data = await backendGet<DashboardData>("/dashboard");
+  const [data, weather] = await Promise.all([
+    backendGet<DashboardData>("/dashboard"),
+    backendGet<Weather>("/weather"), // null if the weather service is down: the strip is just left out
+  ]);
   const fields = data?.fields ?? [];
   const pricedField = fields.find((f) => f.price && f.crop);
   const priced = pricedField?.price ?? null;
@@ -212,9 +217,12 @@ async function Dashboard() {
       </div>
 
       {fields.length === 0 ? (
+        <>
         <Panel className="py-12 text-center text-muted-foreground">
           No fields yet. <Link href="/fields/new" className="text-primary hover:underline">Add your first field</Link> to get crop advice.
         </Panel>
+        {weather && <WeatherStrip weather={weather} />}
+        </>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -233,6 +241,8 @@ async function Dashboard() {
               sub={priced ? (priced.change_pct === null ? `${priced.mandis} mandis` :
                 `${priced.change_pct >= 0 ? "▲" : "▼"} ${Math.abs(priced.change_pct)}% vs previous day`) : "Choose a crop for a field"} />
           </div>
+
+          {weather && <WeatherStrip weather={weather} />}
 
           <Panel className="grid gap-3 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-1">

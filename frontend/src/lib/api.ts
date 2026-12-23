@@ -114,3 +114,24 @@ export type DashboardData = {
   money: { expense: number; income: number; profit: number; profit_per_ha: number | null };
   seasons: { id: number; label: string; profit: number; in_progress: boolean }[];
 };
+
+export type Place = { name: string; latitude: number; longitude: number };
+
+export type WeatherKind = "clear" | "partly-cloudy" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
+
+export type Weather = {
+  location: Place | null;
+  now: { temperature: number; humidity: number; rain_mm: number; wind_kmh: number; kind: WeatherKind; label: string } | null;
+  days: {
+    date: string;
+    name: string;
+    kind: WeatherKind;
+    label: string;
+    temp_max: number;
+    temp_min: number;
+    rain_mm: number;
+    rain_chance: number;
+    wind_max: number;
+  }[];
+  tips: { kind: "rain" | "warning" | "wind" | "dry" | "good"; text: string }[];
+};
