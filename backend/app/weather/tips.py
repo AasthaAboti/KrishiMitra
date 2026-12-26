@@ -34,12 +34,13 @@ def farm_tips(days: list[dict], today: date) -> list[dict]:
     tips: list[dict] = []
     name = lambda d: day_name(d["date"], today)  # noqa: E731
 
-    heavy = next((d for d in days if d["rain_mm"] >= 50), None)
+    rainy = [d for d in days if d.get("kind") != "snow"]  # snow isn't rain, though both are counted in mm
+    heavy = next((d for d in rainy if d["rain_mm"] >= 50), None)
     if heavy:
         tips.append({"kind": "warning", "text": f"Heavy rain {_when(name(heavy))} "
                      f"({heavy['rain_mm']:.0f} mm): clear field drains so water doesn't stand around the crop."})
 
-    soon = next((d for d in days[:3] if d["rain_chance"] >= 60 or d["rain_mm"] >= 5), None)
+    soon = next((d for d in days[:3] if d in rainy and (d["rain_chance"] >= 60 or d["rain_mm"] >= 5)), None)
     if soon:
         tips.append({"kind": "rain", "text": f"Rain likely {_when(name(soon))}: hold off spraying and fertiliser, "
                      "the rain would wash them off. You can skip irrigation."})
@@ -51,7 +52,8 @@ def farm_tips(days: list[dict], today: date) -> list[dict]:
 
     cold = next((d for d in days if d["temp_min"] <= 4), None)
     if cold:
-        tips.append({"kind": "warning", "text": f"Frost risk {_when(name(cold))} night ({cold['temp_min']:.0f}°C): a light "
+        night = "tonight" if name(cold) == "Today" else f"{_when(name(cold))} night"
+        tips.append({"kind": "warning", "text": f"Frost risk {night} ({round(cold['temp_min'])}°C): a light "
                      "irrigation in the evening helps protect the crop."})
 
     windy = next((d for d in days[:3] if d["wind_max"] >= 40), None)

@@ -1,14 +1,14 @@
-from datetime import date, datetime
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.database import get_db
-from app.models import User
+from app.models import User, WeatherAlert
 from app.weather import client
-from app.weather.tips import day_name, describe, farm_tips
+from app.weather.days import Day, read_days
+from app.weather.tips import describe, farm_tips
 
 router = APIRouter(prefix="/weather", tags=["weather"])
 
@@ -28,18 +28,6 @@ class Now(BaseModel):
     wind_kmh: float
     kind: str  # icon: clear, partly-cloudy, cloudy, fog, drizzle, rain, snow, storm
     label: str
-
-
-class Day(BaseModel):
-    date: date
-    name: str  # Today, Tomorrow, Friday…
-    kind: str
-    label: str
-    temp_max: float
-    temp_min: float
-    rain_mm: float
-    rain_chance: int  # %
-    wind_max: float  # km/h
 
 
 class Tip(BaseModel):
@@ -65,6 +53,8 @@ def places(q: str = Query(min_length=2, max_length=80), _: User = Depends(get_cu
 
 @router.put("/location", response_model=Place)
 def set_location(place: Place, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if (user.latitude, user.longitude) != (place.latitude, place.longitude):
+        db.execute(delete(WeatherAlert).where(WeatherAlert.user_id == user.id))  # they were for the old place
     user.location_name, user.latitude, user.longitude = place.name, place.latitude, place.longitude
     db.commit()
     return place
@@ -85,18 +75,7 @@ def weather(user: User = Depends(get_current_user)):
     now = Now(temperature=cur["temperature_2m"], humidity=cur["relative_humidity_2m"],
               rain_mm=cur["precipitation"], wind_kmh=cur["wind_speed_10m"], kind=kind, label=label)
 
-    today = datetime.fromisoformat(cur["time"]).date()  # today where the farm is (Indian time)
-    d = data["daily"]
-    days = []
-    for i, day in enumerate(d["time"]):
-        dt = date.fromisoformat(day)
-        kind, label = describe(d["weather_code"][i])
-        days.append(Day(
-            date=dt, name=day_name(dt, today), kind=kind, label=label,
-            temp_max=d["temperature_2m_max"][i] or 0, temp_min=d["temperature_2m_min"][i] or 0,
-            rain_mm=d["precipitation_sum"][i] or 0, rain_chance=d["precipitation_probability_max"][i] or 0,
-            wind_max=d["wind_speed_10m_max"][i] or 0,
-        ))
+    today, days = read_days(data)
     tips = farm_tips([x.model_dump() for x in days], today)
     location = Place(name=user.location_name, latitude=user.latitude, longitude=user.longitude)
     return WeatherOut(location=location, now=now, days=days, tips=tips)

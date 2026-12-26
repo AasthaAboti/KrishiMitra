@@ -105,6 +105,12 @@ def test_rain_tomorrow_says_hold_spraying_and_no_spray_tip():
     assert "No rain expected" not in t
 
 
+def test_frost_tonight_wording():
+    ds = days()
+    ds[0].update(temp_min=-0.3)
+    assert "Frost risk tonight (0°C)" in texts(ds)
+
+
 def test_heavy_rain_heat_frost_wind():
     ds = days()
     ds[4].update(rain_mm=70)   # Sunday
