@@ -7,7 +7,7 @@ from app.database import get_db
 from app.ml import crop_model
 from app.models.field import Field
 from app.models.user import User
-from app.schemas.field import FieldIn, FieldOut
+from app.schemas.field import FieldIn, FieldName, FieldOut
 
 router = APIRouter(prefix="/fields", tags=["fields"])
 
@@ -69,6 +69,20 @@ def update_field(
 ):
     field = get_own_field(field_id, user, db)
     _apply(field, data)
+    db.commit()
+    db.refresh(field)
+    return field
+
+
+@router.patch("/{field_id}/name", response_model=FieldOut)
+def rename_field(
+    field_id: int,
+    data: FieldName,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    field = get_own_field(field_id, user, db)
+    field.name = data.name
     db.commit()
     db.refresh(field)
     return field
