@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routers import auth, chat, dashboard, fields, finance, market, recommendations, weather
+from app.routers import alerts, auth, chat, dashboard, fields, finance, market, recommendations, weather
 
 # The FastAPI "app" object: every route (URL) we add later hangs off this.
 app = FastAPI(
@@ -30,6 +30,7 @@ app.include_router(market.router)
 app.include_router(finance.router)
 app.include_router(dashboard.router)
 app.include_router(weather.router)
+app.include_router(alerts.router)
 
 
 # A health check: the simplest possible route.

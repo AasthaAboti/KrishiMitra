@@ -13,12 +13,14 @@ import {
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AlertBanner } from "@/components/alerts/alert-banner";
+import { AlertBell } from "@/components/alerts/alert-bell";
 import { SoilChart } from "@/components/dashboard/soil-chart";
 import { FarmScene } from "@/components/farm3d";
 import { ProfitChart } from "@/components/finance/charts";
 import { LogoutButton } from "@/components/logout-button";
 import { WeatherStrip } from "@/components/weather/weather-strip";
-import type { DashboardData, Weather } from "@/lib/api";
+import type { Alerts, DashboardData, Weather } from "@/lib/api";
 import { cropIcon, cropName, SOIL_TYPES } from "@/lib/crops";
 import { rupees } from "@/lib/finance";
 import { backendGet, getCurrentUser } from "@/lib/session";
@@ -40,10 +42,10 @@ const NAV = [
   { href: "/chat", label: "Ask advisor" },
 ];
 
-function TopBar({ name }: { name: string }) {
+function TopBar({ name, unread }: { name: string; unread: number }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-wrap items-center gap-6">
+      <div className="flex flex-wrap items-center gap-4">
         <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold">
           <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Sprout className="size-5" />
@@ -54,7 +56,7 @@ function TopBar({ name }: { name: string }) {
         <nav className="flex flex-wrap gap-1 rounded-full border bg-card p-1" aria-label="Main">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-current={n.href === "/dashboard" ? "page" : undefined}
-              className="rounded-full px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-foreground">
+              className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-foreground">
               {n.label}
             </Link>
           ))}
@@ -65,6 +67,7 @@ function TopBar({ name }: { name: string }) {
           className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_0_24px_-4px] shadow-primary/60 transition hover:brightness-110">
           <Plus className="size-4" /> Add field
         </Link>
+        <AlertBell unread={unread} />
         <div className="flex items-center gap-2">
           <span className="grid size-9 place-items-center rounded-full bg-secondary text-sm font-semibold" aria-hidden>
             {name.charAt(0).toUpperCase()}
@@ -195,9 +198,10 @@ function FieldCard({ field }: { field: Field }) {
 async function Dashboard() {
   const user = await getCurrentUser();
   if (!user) redirect("/login"); // not logged in -> send to login page
-  const [data, weather] = await Promise.all([
+  const [data, weather, alerts] = await Promise.all([
     backendGet<DashboardData>("/dashboard"),
     backendGet<Weather>("/weather"), // null if the weather service is down: the strip is just left out
+    backendGet<Alerts>("/alerts"),
   ]);
   const fields = data?.fields ?? [];
   const pricedField = fields.find((f) => f.price && f.crop);
@@ -209,12 +213,14 @@ async function Dashboard() {
 
   return (
     <>
-      <TopBar name={user.full_name} />
+      <TopBar name={user.full_name} unread={alerts?.unread ?? 0} />
 
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Overview</h1>
         <p className="text-sm text-muted-foreground">Namaste, {firstName}! Here is how your farm is doing.</p>
       </div>
+
+      {alerts && <AlertBanner alerts={alerts} />}
 
       {fields.length === 0 ? (
         <>

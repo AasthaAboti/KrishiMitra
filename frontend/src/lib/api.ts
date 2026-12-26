@@ -135,3 +135,17 @@ export type Weather = {
   }[];
   tips: { kind: "rain" | "warning" | "wind" | "dry" | "good"; text: string }[];
 };
+
+export type WeatherAlert = {
+  id: number;
+  kind: "heavy-rain" | "snow" | "storm" | "heat" | "frost" | "wind";
+  level: "warning" | "severe";
+  title: string;
+  detail: string | null;
+  advice: string;
+  start_date: string;
+  end_date: string;
+  read: boolean;
+};
+
+export type Alerts = { location: string | null; unread: number; alerts: WeatherAlert[] };
