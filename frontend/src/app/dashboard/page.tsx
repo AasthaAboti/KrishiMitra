@@ -258,7 +258,7 @@ async function Dashboard() {
                 <span className="hidden pointer-fine:inline">Drag to turn · scroll to zoom · click a field for crop advice</span>
               </p>
             </div>
-            <FarmScene fields={fields} />
+            <FarmScene fields={fields} weather={weather} />
           </Panel>
 
           <div className="grid gap-4 md:grid-cols-2">

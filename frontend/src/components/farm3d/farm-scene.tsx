@@ -1,14 +1,18 @@
 "use client";
 
-import { OrbitControls, Sky } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
+import { WeatherIcon } from "@/components/weather/weather-icon";
+import type { Weather } from "@/lib/api";
 import { cropIcon, cropName } from "@/lib/crops";
 import { CropPlants, spacingFor } from "./crops";
 import { cropStyle, layoutFields, rowAngle, rowPlants, SCENE_SIZE, type XZ } from "./layout";
 import { Barn, FarmHouse, Fence, furrowTexture, grassTexture, HayBales, Pond, Tractor, Track, Trees, WaterTank } from "./props";
+import { Clouds, Frost, Lightning, Precipitation, SunDisc } from "./weather-effects";
+import { DEFAULT_LOOK, weatherViews } from "./weather-look";
 
 export type Farm3DField = {
   id: number;
@@ -21,7 +25,7 @@ export type Farm3DField = {
 };
 
 const SOIL_TOP = 0.14; // the field's soil sits a little above the grass
-const SUN: [number, number, number] = [30, 40, 18];
+const SUN: [number, number, number] = [-30, 38, 6];
 
 // The field's soil, cut to its real shape, with furrows running along the crop rows.
 function Soil({ ring, rowGap, hovered }: { ring: XZ[]; rowGap: number; hovered: boolean }) {
@@ -99,7 +103,39 @@ function LabelTracker({ anchors, labels }: { anchors: { id: number; pos: THREE.V
   return null;
 }
 
-export default function FarmScene({ fields }: { fields: Farm3DField[] }) {
+const REDUCE_MOTION = "(prefers-reduced-motion: reduce)";
+
+/** True if the person asked their device for less movement on screen. */
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (changed) => {
+      const q = window.matchMedia(REDUCE_MOTION);
+      q.addEventListener("change", changed);
+      return () => q.removeEventListener("change", changed);
+    },
+    () => window.matchMedia(REDUCE_MOTION).matches,
+    () => true,
+  );
+}
+
+export default function FarmScene({ fields, weather }: { fields: Farm3DField[]; weather: Weather | null }) {
+  const views = useMemo(() => weatherViews(weather), [weather]);
+  const [day, setDay] = useState("now");
+  const view = views.find((v) => v.key === day) ?? views[0];
+  const look = view?.look ?? DEFAULT_LOOK;
+
+  // Rain and snow need constant redrawing; do it only while the farm is on screen.
+  const box = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    if (!box.current) return;
+    const watcher = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting));
+    watcher.observe(box.current);
+    return () => watcher.disconnect();
+  }, []);
+  const reducedMotion = useReducedMotion();
+  const moving = (look.rain > 0 || look.snow > 0) && onScreen && !reducedMotion;
+
   const plots = useMemo(() => layoutFields(fields), [fields]);
   const byId = useMemo(() => new Map(fields.map((f) => [f.id, f])), [fields]);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -151,16 +187,18 @@ export default function FarmScene({ fields }: { fields: Farm3DField[] }) {
   return (
     // [&_canvas]:touch-pan-y!: the camera controls set touch-action on the canvas; this CSS (!important)
     // wins, so one finger scrolls the page and two-finger gestures still reach the controls.
-    <div className="relative isolate h-[420px] w-full overflow-hidden rounded-xl bg-[#cfe0e8] [&_canvas]:touch-pan-y!"
-      role="img" aria-label={`3D view of your farm: ${fields.map((f) => `${f.name}${f.crop ? `, ${cropName(f.crop)}` : ""}`).join("; ")}`}>
-      {/* frameloop="demand": only redraw when something changes, to save battery. */}
-      <Canvas frameloop="demand" shadows dpr={[1, 2]}
-        camera={{ position: [cx + d * 0.55, d * 0.42, cz + d * 1.15], fov: 42, near: 0.1, far: 2000 }}>
-        <Sky sunPosition={SUN} turbidity={7} rayleigh={1.2} mieCoefficient={0.006} mieDirectionalG={0.85} />
+    <div ref={box} className="relative isolate h-[420px] w-full overflow-hidden rounded-xl bg-[#cfe0e8] [&_canvas]:touch-pan-y!">
+      <div className="absolute inset-0" role="img" aria-label={`3D view of your farm: ${fields.map((f) => `${f.name}${f.crop ? `, ${cropName(f.crop)}` : ""}`).join("; ")}${view ? `. Weather ${view.summary}` : ""}`}>
+      {/* "demand" = only redraw when something changes, to save battery. */}
+      <Canvas frameloop={moving ? "always" : "demand"} shadows dpr={[1, 2]}
+        camera={{ position: [cx + d * 0.55, d * 0.4, cz + d * 1.15], fov: 42, near: 0.1, far: 2000 }}>
+        <color attach="background" args={[look.sky]} />
+        {look.sunny && <SunDisc center={site.center} />}
+        <Clouds amount={look.clouds} color={look.cloudColor} center={site.center} />
         {/* Haze: the ground fades into the sky at the horizon. */}
-        <fog attach="fog" args={["#d4e2e6", d * 2.2, d * 5]} />
-        <hemisphereLight args={["#e8f1ff", "#4f6b2a", 0.9]} />
-        <directionalLight position={[cx + SUN[0], SUN[1], cz + SUN[2]]} intensity={2.1} color="#fff3dd" castShadow
+        <fog attach="fog" args={[look.haze, d * 2.2 * look.hazeStart, d * 5 * look.hazeStart]} />
+        <hemisphereLight args={["#e8f1ff", "#4f6b2a", 0.95 + 0.45 * look.sun]} />
+        <directionalLight position={[cx + SUN[0], SUN[1], cz + SUN[2]]} intensity={2.1 * look.sun} color="#fff3dd" castShadow
           shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02}
           shadow-camera-left={-shadow} shadow-camera-right={shadow} shadow-camera-top={shadow} shadow-camera-bottom={-shadow}
           shadow-camera-near={1} shadow-camera-far={150} target-position={[cx, 0, cz]} />
@@ -188,13 +226,19 @@ export default function FarmScene({ fields }: { fields: Farm3DField[] }) {
         <Trees center={site.center} inner={site.radius * 0.55} outer={site.radius + 16} avoid={site.avoid}
           fields={plots.map((p) => p.ring)} count={70} />
 
+        {look.rain > 0 && <Precipitation kind="rain" amount={look.rain} slant={look.slant} center={site.center} />}
+        {look.snow > 0 && <Precipitation kind="snow" amount={look.snow} slant={look.slant} center={site.center} />}
+        {look.storm && moving && <Lightning />}
+        <Frost amount={look.white} />
+
         <LabelTracker anchors={anchors} labels={labels} />
         {/* Drag to turn, scroll/pinch to zoom; can't go below the ground or too far away.
             On phones one finger scrolls the page; two fingers turn and zoom the farm. */}
         <OrbitControls makeDefault enablePan={false} minDistance={d * 0.35} maxDistance={d * 2.4}
-          maxPolarAngle={Math.PI / 2.25} target={[cx, 0, cz]}
+          maxPolarAngle={Math.PI / 2.25} target={[cx, 1.6, cz]}
           touches={{ ONE: undefined as unknown as THREE.TOUCH, TWO: THREE.TOUCH.DOLLY_ROTATE }} />
       </Canvas>
+      </div>
 
       {/* Labels: ordinary HTML on top of the canvas, moved by LabelTracker. */}
       {fields.map((f) => (
@@ -211,6 +255,25 @@ export default function FarmScene({ fields }: { fields: Farm3DField[] }) {
           </div>
         </div>
       ))}
+
+      {/* Weather: what is showing, and a button for each day of the forecast. */}
+      {view && (
+        <>
+          <p aria-live="polite" className="pointer-events-none absolute top-3 left-3 rounded-lg bg-[#131a16]/85 px-2.5 py-1.5 text-xs text-[#e6eee8] backdrop-blur">
+            {view.summary}
+          </p>
+          <div role="group" aria-label="Show the weather for"
+            className="absolute bottom-3 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 gap-1 overflow-x-auto rounded-xl bg-[#131a16]/85 p-1 backdrop-blur">
+            {views.map((v) => (
+              <button key={v.key} type="button" aria-pressed={v.key === view.key} aria-label={v.summary} onClick={() => setDay(v.key)}
+                className="flex min-w-11 shrink-0 flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] text-[#a9b6ae] transition-colors hover:text-[#e6eee8] aria-pressed:bg-white/15 aria-pressed:text-[#e6eee8]">
+                <WeatherIcon kind={v.kind} className="size-4" />
+                {v.tab}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
