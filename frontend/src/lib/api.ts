@@ -58,9 +58,21 @@ export type Reason = {
   typical_high: number;
 };
 
+// For the whole field. null = no reliable figure (the farmer can type their own).
+export type ProfitForecast = {
+  area_ha: number;
+  harvest_q: number | null;
+  price: number | null;
+  price_from: string | null; // a state, "India" or "MSP"
+  price_date: string | null;
+  cost: number | null;
+  msp: number | null;
+  slow: boolean;
+};
+
 export type Recommendation = {
   field_id: number;
-  crops: { crop: string; confidence: number; reasons: Reason[] }[];
+  crops: { crop: string; confidence: number; reasons: Reason[]; profit: ProfitForecast }[];
   model: { model_name: string; trained_at: string; metrics: Record<string, number> };
 };
 
