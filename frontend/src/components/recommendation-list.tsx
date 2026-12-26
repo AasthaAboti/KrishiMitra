@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ProfitForecastPanel } from "@/components/profit-forecast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,6 +96,7 @@ export function RecommendationList({
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
+              <ProfitForecastPanel forecast={c.profit} />
               <div>
                 <p className="mb-2 text-sm font-medium">Why:</p>
                 <ul className="flex flex-col gap-3">

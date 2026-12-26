@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel
 
 
@@ -11,10 +13,24 @@ class Reason(BaseModel):
     typical_high: float
 
 
+class ProfitForecast(BaseModel):
+    """For the whole field. Profit = harvest_q × price − cost. None = we have no reliable figure."""
+
+    area_ha: float
+    harvest_q: float | None  # quintals (100 kg), at the all-India average yield
+    price: int | None = None  # ₹ per quintal
+    price_from: str | None = None  # a state, "India", or "MSP" when there are no mandi prices
+    price_date: date | None = None
+    cost: int | None  # ₹
+    msp: int | None  # ₹ per quintal, government support price
+    slow: bool  # trees and vines: a few years before the first full harvest
+
+
 class CropSuggestion(BaseModel):
     crop: str
     confidence: float  # 0..1
     reasons: list[Reason]
+    profit: ProfitForecast
 
 
 class ModelInfo(BaseModel):

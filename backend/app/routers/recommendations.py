@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.database import get_db
+from app.forecast.profit import forecast
 from app.ml import crop_model
 from app.ml.features import FEATURE_NAMES
 from app.models.user import User
@@ -29,7 +30,9 @@ def recommend_for_field(
     field = get_own_field(field_id, user, db)
     info = _model_or_503()
     values = {name: getattr(field, name) for name in FEATURE_NAMES}
-    return {"field_id": field.id, "crops": crop_model.recommend(values), "model": info}
+    crops = [{**c, "profit": forecast(db, c["crop"], field.area_hectares, user.location_name)}
+             for c in crop_model.recommend(values)]
+    return {"field_id": field.id, "crops": crops, "model": info}
 
 
 @router.put("/{field_id}/crop", response_model=FieldOut)

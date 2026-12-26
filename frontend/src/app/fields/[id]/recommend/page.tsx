@@ -28,6 +28,11 @@ async function Recommendations({ params }: { params: Promise<{ id: string }> }) 
         <>
           <RecommendationList fieldId={field.id} data={data} chosen={field.crop} />
           <p className="text-xs text-muted-foreground">
+            Profit is an estimate, not a promise. Harvest: all-India average from the Ministry of Agriculture. Price:
+            middle mandi price of the last week, which may change by harvest time. Cost: government figures, including
+            your family&apos;s labour but not rent for your own land.
+          </p>
+          <p className="text-xs text-muted-foreground">
             ▲ helped this crop · ▼ counted against it. Model: {data.model.model_name.replace("_", " ")},{" "}
             {Math.round(data.model.metrics.test_accuracy * 100)}% accurate on test data.
           </p>
