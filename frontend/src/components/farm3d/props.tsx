@@ -141,7 +141,7 @@ export function Pond({ position, size }: { position: V3; size: [number, number] 
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
         <circleGeometry args={[1, 32]} />
-        <meshStandardMaterial color="#3f86a8" roughness={0.15} metalness={0.2} />
+        <meshStandardMaterial color="#3f86a8" roughness={0.15} metalness={0.2} userData={{ noFrost: true }} />
       </mesh>
     </group>
   );

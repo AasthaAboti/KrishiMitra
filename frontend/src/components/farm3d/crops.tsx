@@ -123,8 +123,9 @@ export const spacingFor = (style: CropStyle) => SHAPES[style.kind];
 type Item = { x: number; y: number; z: number; turn?: number; scale?: number; color?: THREE.Color };
 
 /** Many copies of one geometry: positions/turns/sizes/colours are written straight to the GPU. */
-export function Instanced({ geometry, items, color, roughness = 0.9, castShadow = true }: {
+export function Instanced({ geometry, items, color, roughness = 0.9, castShadow = true, cloud = false }: {
   geometry: THREE.BufferGeometry; items: Item[]; color: string; roughness?: number; castShadow?: boolean;
+  cloud?: boolean; // soft, not faded by the haze, no frost on it
 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -148,9 +149,10 @@ export function Instanced({ geometry, items, color, roughness = 0.9, castShadow 
   if (!items.length) return null;
   return (
     <instancedMesh key={items.length} ref={ref} args={[geometry, undefined, items.length]}
-      castShadow={castShadow} receiveShadow>
+      castShadow={castShadow} receiveShadow={!cloud}>
       {/* White base: each copy's own colour (setColorAt) shows through. */}
-      <meshStandardMaterial color={items[0].color ? "#ffffff" : color} roughness={roughness} flatShading />
+      <meshStandardMaterial color={items[0].color ? "#ffffff" : color} roughness={roughness} flatShading={!cloud} fog={!cloud}
+        emissive={cloud ? color : "#000000"} emissiveIntensity={cloud ? 0.7 : 1} userData={cloud ? { noFrost: true } : {}} />
     </instancedMesh>
   );
 }
