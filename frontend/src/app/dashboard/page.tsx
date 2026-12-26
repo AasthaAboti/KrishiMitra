@@ -17,6 +17,7 @@ import { AlertBanner } from "@/components/alerts/alert-banner";
 import { AlertBell } from "@/components/alerts/alert-bell";
 import { SoilChart } from "@/components/dashboard/soil-chart";
 import { FarmScene } from "@/components/farm3d";
+import { FieldName } from "@/components/field-name";
 import { ProfitChart } from "@/components/finance/charts";
 import { LogoutButton } from "@/components/logout-button";
 import { WeatherStrip } from "@/components/weather/weather-strip";
@@ -134,13 +135,13 @@ function FieldCard({ field }: { field: Field }) {
         <img src="/images/field.jpg" alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
         <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-semibold">{field.name}</h3>
+          <div className="min-w-0 flex-1">
+            <FieldName id={field.id} name={field.name} />
             <p className="text-sm text-foreground/80">
               {field.crop ? `${cropIcon(field.crop)} ${cropName(field.crop)}` : "Empty field · ready to sow"}
             </p>
           </div>
-          <span className="rounded-full bg-black/50 px-2.5 py-1 text-xs backdrop-blur">{field.area_hectares} ha</span>
+          <span className="shrink-0 rounded-full bg-black/50 px-2.5 py-1 text-xs backdrop-blur">{field.area_hectares} ha</span>
         </div>
       </div>
       <div className="flex flex-col gap-4 p-4">

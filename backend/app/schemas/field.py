@@ -7,10 +7,22 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 SoilType = Literal["alluvial", "black", "red", "laterite", "sandy", "clay", "loamy"]
 
 
-class FieldIn(BaseModel):
-    """What the field form sends. Ranges catch typos (e.g. pH 65 instead of 6.5)."""
+class FieldName(BaseModel):
+    """Just the name: used on its own to rename a field."""
 
     name: str = Field(min_length=1, max_length=80)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Name can't be empty")
+        return v
+
+
+class FieldIn(FieldName):
+    """What the field form sends. Ranges catch typos (e.g. pH 65 instead of 6.5)."""
 
     # Size in metres: easy to pace out or read from land papers.
     length_m: float = Field(gt=0, le=10_000)
@@ -27,14 +39,6 @@ class FieldIn(BaseModel):
     temperature: float = Field(ge=-10, le=55, description="°C")
     humidity: float = Field(ge=0, le=100, description="%")
     rainfall: float = Field(ge=0, le=5000, description="mm")
-
-    @field_validator("name")
-    @classmethod
-    def strip_name(cls, v: str) -> str:
-        v = v.strip()
-        if not v:
-            raise ValueError("Name can't be empty")
-        return v
 
     @field_validator("crop")
     @classmethod

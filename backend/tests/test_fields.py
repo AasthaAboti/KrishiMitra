@@ -63,6 +63,28 @@ def test_cannot_read_edit_or_delete_others_field(client):
     assert client.delete(f"/fields/{field_id}").status_code == 404
 
 
+def test_rename_changes_only_the_name(farmer):
+    before = farmer.post("/fields", json={**FIELD, "crop": "rice"}).json()
+    res = farmer.patch(f"/fields/{before['id']}/name", json={"name": "  River plot "})
+    assert res.status_code == 200
+    after = farmer.get(f"/fields/{before['id']}").json()
+    assert after == {**before, "name": "River plot", "updated_at": after["updated_at"]}
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 81])
+def test_bad_new_name_rejected(farmer, name):
+    field_id = farmer.post("/fields", json=FIELD).json()["id"]
+    assert farmer.patch(f"/fields/{field_id}/name", json={"name": name}).status_code == 422
+    assert farmer.get(f"/fields/{field_id}").json()["name"] == FIELD["name"]
+
+
+def test_cannot_rename_others_field(client):
+    login_as(client, "a@example.com")
+    field_id = client.post("/fields", json=FIELD).json()["id"]
+    login_as(client, "b@example.com")
+    assert client.patch(f"/fields/{field_id}/name", json={"name": "Mine"}).status_code == 404
+
+
 def test_update_and_delete(farmer):
     field_id = farmer.post("/fields", json=FIELD).json()["id"]
     res = farmer.put(f"/fields/{field_id}", json={**FIELD, "name": "South plot", "ph": 7.1})
